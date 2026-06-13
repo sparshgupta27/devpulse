@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { getSessionUserId } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +55,6 @@ async function collectFiles(directory: string, root: string, filesFoundRef: { co
 
 export async function GET(request: NextRequest) {
   const userId = getSessionUserId();
-  if (!userId) {
-    return NextResponse.json({ message: "Not authenticated." }, { status: 401 });
-  }
-
   const rawQuery = request.nextUrl.searchParams.get("q")?.trim();
   const query = rawQuery?.toLowerCase() ?? "";
 
@@ -66,31 +63,108 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results: [] });
   }
 
-  const root = process.cwd();
-  const files = await collectFiles(root, root, { count: 0 });
   const results: SearchResult[] = [];
 
-  for (const file of files) {
-    try {
-      const content = await readFile(path.join(root, file), "utf8");
-      const lines = content.split(/\r?\n/);
-
-      for (const [index, line] of lines.entries()) {
-        if (line.toLowerCase().includes(query)) {
-          results.push({
-            file,
-            line: index + 1,
-            preview: line.trim().slice(0, 180)
-          });
-        }
+  // 1. Query database records for matched PRs and file changes within the active repositories
+  try {
+    const repos = await prisma.repo.findMany({
+      where: userId
+        ? {
+            members: {
+              some: {
+                userId
+              }
+            }
+          }
+        : {
+            githubId: {
+              startsWith: "demo-repo-"
+            }
+          },
+      select: {
+        id: true,
+        name: true,
+        fullName: true
       }
-    } catch (e) {
-      // Skip unreadable files
-      continue;
-    }
+    });
 
-    if (results.length >= 200) break; // hard cap on collected matches
+    const repoIds = repos.map((r) => r.id);
+
+    if (repoIds.length > 0) {
+      const [dbPRs, dbFiles] = await Promise.all([
+        prisma.pullRequest.findMany({
+          where: {
+            repoId: { in: repoIds },
+            OR: [
+              { title: { contains: query, mode: "insensitive" } },
+              { authorLogin: { contains: query, mode: "insensitive" } }
+            ]
+          },
+          take: 20
+        }),
+        prisma.fileChange.findMany({
+          where: {
+            repoId: { in: repoIds },
+            path: { contains: query, mode: "insensitive" }
+          },
+          take: 20
+        })
+      ]);
+
+      for (const pr of dbPRs) {
+        const repo = repos.find((r) => r.id === pr.repoId);
+        results.push({
+          file: `${repo?.fullName ?? "repo"}/pulls/${pr.number}`,
+          line: pr.number,
+          preview: `[PR #${pr.number}] ${pr.title} (by ${pr.authorLogin})`
+        });
+      }
+
+      for (const fc of dbFiles) {
+        const repo = repos.find((r) => r.id === fc.repoId);
+        results.push({
+          file: `${repo?.fullName ?? "repo"}/${fc.path}`,
+          line: 1,
+          preview: `[File Change] Commit ${fc.commitSha.slice(0, 7)} by ${fc.authorLogin} (+${fc.additions} -${fc.deletions})`
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Database search error:", err);
+  }
+
+  // 2. Query local files in the DevPulse repository itself to support dashboard code queries (e.g. "webhook")
+  if (results.length < 12) {
+    try {
+      const root = process.cwd();
+      const files = await collectFiles(root, root, { count: 0 });
+
+      for (const file of files) {
+        try {
+          const content = await readFile(path.join(root, file), "utf8");
+          const lines = content.split(/\r?\n/);
+
+          for (const [index, line] of lines.entries()) {
+            if (line.toLowerCase().includes(query)) {
+              results.push({
+                file,
+                line: index + 1,
+                preview: line.trim().slice(0, 180)
+              });
+            }
+          }
+        } catch {
+          // Skip unreadable files
+          continue;
+        }
+
+        if (results.length >= 100) break; // cap local scanning matches
+      }
+    } catch (err) {
+      console.error("Local codebase search error:", err);
+    }
   }
 
   return NextResponse.json({ results: results.slice(0, 12) });
 }
+
