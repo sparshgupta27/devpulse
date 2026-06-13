@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  name              String?
+  githubId          String?  @unique
+  githubLogin       String?
+  githubAvatarUrl   String?
+  githubAccessToken String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  repos             RepoMember[]
+}
+
+model Repo {
+  id          String   @id @default(cuid())
+  githubId    String   @unique
+  owner       String
+  name        String
+  fullName    String
+  private     Boolean  @default(false)
+  connectedAt DateTime @default(now())
+  members     RepoMember[]
+  events      GitHubEvent[]
+  pullRequests PullRequest[]
+  fileChanges FileChange[]
+}
+
+model RepoMember {
+  id        String   @id @default(cuid())
+  userId    String
+  repoId    String
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  repo      Repo     @relation(fields: [repoId], references: [id])
+
+  @@unique([userId, repoId])
+}
+
+model GitHubEvent {
+  id          String   @id @default(cuid())
+  repoId      String
+  type        String
+  githubId    String?
+  payload     Json
+  receivedAt  DateTime @default(now())
+  repo        Repo     @relation(fields: [repoId], references: [id])
+}
+
+model PullRequest {
+  id            String    @id @default(cuid())
+  repoId        String
+  githubId      String
+  number        Int
+  title         String
+  authorLogin   String
+  state         String
+  openedAt      DateTime
+  firstReviewedAt DateTime?
+  mergedAt      DateTime?
+  closedAt      DateTime?
+  additions     Int       @default(0)
+  deletions     Int       @default(0)
+  changedFiles   Int      @default(0)
+  repo          Repo      @relation(fields: [repoId], references: [id])
+
+  @@unique([repoId, number])
+}
+
+model FileChange {
+  id          String   @id @default(cuid())
+  repoId      String
+  path        String
+  authorLogin String
+  commitSha   String
+  changedAt   DateTime
+  additions   Int      @default(0)
+  deletions   Int      @default(0)
+  repo        Repo     @relation(fields: [repoId], references: [id])
+
+  @@index([repoId, path])
+  @@index([repoId, changedAt])
+  @@unique([repoId, path, commitSha])
+}
