@@ -8,6 +8,7 @@ export type DORAMetric = {
   rating: "elite" | "high" | "medium" | "low";
   description: string;
   percentage: number;
+  status: "measured" | "needs-data";
 };
 
 type DORAMetricsProps = {
@@ -100,6 +101,11 @@ export function DORAMetrics({ metrics }: DORAMetricsProps) {
                 {metric.rating}
               </span>
               <p className="mt-1.5 text-[10px] text-[var(--dp-text-3)]">{metric.description}</p>
+              {metric.status === "needs-data" ? (
+                <p className="mt-1 text-[9px] uppercase tracking-wide text-[var(--dp-text-3)]">
+                  Not yet measured
+                </p>
+              ) : null}
             </div>
           );
         })}

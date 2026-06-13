@@ -68,7 +68,7 @@ export function verifyGitHubSignature(body: string, signature: string | null) {
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
 
   if (!secret) {
-    return true;
+    return false;
   }
 
   if (!signature?.startsWith("sha256=")) {
@@ -77,6 +77,10 @@ export function verifyGitHubSignature(body: string, signature: string | null) {
 
   const expected = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
   return safeEqual(signature, expected);
+}
+
+export function isGitHubWebhookConfigured() {
+  return Boolean(process.env.GITHUB_WEBHOOK_SECRET);
 }
 
 async function upsertRepo(repository: GitHubRepository) {

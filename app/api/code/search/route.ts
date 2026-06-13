@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,12 @@ async function collectFiles(directory: string, root: string): Promise<string[]> 
 }
 
 export async function GET(request: NextRequest) {
+  const userId = getSessionUserId();
+
+  if (!userId) {
+    return NextResponse.json({ message: "Authentication required." }, { status: 401 });
+  }
+
   const query = request.nextUrl.searchParams.get("q")?.trim().toLowerCase();
 
   if (!query) {

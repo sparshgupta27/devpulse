@@ -3,6 +3,7 @@ import {
   ingestPullRequest,
   ingestPullRequestReview,
   ingestPush,
+  isGitHubWebhookConfigured,
   storeGitHubEvent,
   verifyGitHubSignature
 } from "@/lib/webhook";
@@ -12,6 +13,13 @@ export const dynamic = "force-dynamic";
 const supportedEvents = new Set(["push", "pull_request", "pull_request_review"]);
 
 export async function POST(request: NextRequest) {
+  if (!isGitHubWebhookConfigured()) {
+    return NextResponse.json(
+      { message: "GITHUB_WEBHOOK_SECRET is required before accepting webhook events." },
+      { status: 503 }
+    );
+  }
+
   const body = await request.text();
   const event = request.headers.get("x-github-event") ?? "unknown";
   const deliveryId = request.headers.get("x-github-delivery");
