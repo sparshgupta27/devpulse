@@ -20,7 +20,7 @@ export default async function Home() {
   return (
     <main className="min-h-screen">
       {/* ── Top Nav ── */}
-      <nav className="sticky top-0 z-50 border-b border-[var(--dp-border)] bg-[var(--dp-bg)]" style={{ backdropFilter: "blur(12px)", background: "rgba(var(--dp-bg), 0.8)" }}>
+      <nav className="sticky top-0 z-50 border-b border-[var(--dp-border)]" style={{ backdropFilter: "blur(16px) saturate(180%)", WebkitBackdropFilter: "blur(16px) saturate(180%)", backgroundColor: "color-mix(in srgb, var(--dp-bg) 85%, transparent)" }}>
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-3">
             {/* Logo */}

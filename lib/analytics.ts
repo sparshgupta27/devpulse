@@ -85,11 +85,19 @@ function getRisk(afterHoursCommits: number, weekendCommits: number): DeveloperSi
   return "low";
 }
 
+/**
+ * Deterministic trend: distributes currentValue into a smoothed series
+ * using a simple sine-based curve seeded by the value itself.
+ * No randomness — identical inputs always produce identical sparklines.
+ */
 function generateTrend(currentValue: number, length = 7): number[] {
+  if (currentValue === 0) return Array(length).fill(0);
   const trend: number[] = [];
-  const base = Math.max(1, currentValue * 0.5);
+  const base = Math.max(1, Math.floor(currentValue * 0.4));
   for (let i = 0; i < length - 1; i++) {
-    trend.push(Math.round(base + Math.random() * currentValue * 0.8));
+    // Deterministic wave based on position and value
+    const wave = Math.sin((i + currentValue) * 1.3) * 0.3 + 0.5;
+    trend.push(Math.round(base + wave * currentValue * 0.6));
   }
   trend.push(currentValue);
   return trend;
@@ -103,7 +111,7 @@ function getWeekLabel(weeksAgo: number): string {
 
 function computeDORAMetrics(
   mergedPrs: Array<{ openedAt: Date; mergedAt: Date | null }>,
-  allPrs: Array<{ title: string; mergedAt: Date | null }>,
+  allPrs: Array<{ title: string; mergedAt: Date | null; openedAt: Date }>,
   windowDays: number
 ): DORAMetric[] {
   const weeks = windowDays / 7;
@@ -129,24 +137,33 @@ function computeDORAMetrics(
   else if (medianLead <= 3) { leadRating = "high"; leadPercentage = 75; }
   else if (medianLead <= 7) { leadRating = "medium"; leadPercentage = 50; }
 
-  // Change Failure Rate (PRs with "revert" or "fix" in title / total merged)
-  const failurePrs = allPrs.filter(
+  // Change Failure Rate — estimated from PR titles containing revert/hotfix/rollback
+  const failurePrList = allPrs.filter(
     (pr) => pr.mergedAt && /revert|hotfix|rollback/i.test(pr.title)
-  ).length;
-  const failureRate = mergedPrs.length > 0 ? (failurePrs / mergedPrs.length) * 100 : 0;
+  );
+  const failureRate = mergedPrs.length > 0 ? (failurePrList.length / mergedPrs.length) * 100 : 0;
   let failRating: DORAMetric["rating"] = "low";
   let failPercentage = 20;
   if (failureRate <= 5) { failRating = "elite"; failPercentage = 95; }
   else if (failureRate <= 15) { failRating = "high"; failPercentage = 75; }
   else if (failureRate <= 30) { failRating = "medium"; failPercentage = 50; }
 
-  // Time to Restore (simplified: avg time for hotfix PRs)
-  const restoreTime = medianLead * 0.5;
+  // Time to Restore — computed from actual merge time of revert/hotfix PRs
+  // Falls back to "No data" when no failure PRs exist
+  const restorePrTimes = failurePrList
+    .filter((pr) => pr.mergedAt && pr.openedAt)
+    .map((pr) => daysBetween(pr.openedAt as Date, pr.mergedAt as Date))
+    .filter((d) => d >= 0);
+  const restoreTime = restorePrTimes.length > 0
+    ? restorePrTimes.reduce((sum, d) => sum + d, 0) / restorePrTimes.length
+    : null;
   let restoreRating: DORAMetric["rating"] = "low";
   let restorePercentage = 20;
-  if (restoreTime < 0.5) { restoreRating = "elite"; restorePercentage = 95; }
-  else if (restoreTime < 1) { restoreRating = "high"; restorePercentage = 75; }
-  else if (restoreTime < 3) { restoreRating = "medium"; restorePercentage = 50; }
+  if (restoreTime !== null) {
+    if (restoreTime < 0.5) { restoreRating = "elite"; restorePercentage = 95; }
+    else if (restoreTime < 1) { restoreRating = "high"; restorePercentage = 75; }
+    else if (restoreTime < 3) { restoreRating = "medium"; restorePercentage = 50; }
+  }
 
   return [
     {
@@ -167,14 +184,14 @@ function computeDORAMetrics(
       label: "Failure Rate",
       value: `${failureRate.toFixed(0)}%`,
       rating: failRating,
-      description: "Reverts / total merges",
+      description: "Est. from revert/hotfix PRs",
       percentage: failPercentage
     },
     {
       label: "Restore Time",
-      value: formatDays(restoreTime),
+      value: restoreTime !== null ? formatDays(restoreTime) : "N/A",
       rating: restoreRating,
-      description: "Time to fix failures",
+      description: restoreTime !== null ? "Avg hotfix/revert merge time" : "No failure PRs to measure",
       percentage: restorePercentage
     }
   ];
@@ -184,15 +201,40 @@ export async function getDashboardAnalytics(userId?: string | null): Promise<Das
   const since = new Date();
   since.setDate(since.getDate() - recentWindowDays);
 
-  const repoFilter = userId
-    ? {
-        members: {
-          some: {
-            userId
-          }
-        }
+  // P1 fix: unauthenticated users must not see data from all connected repos.
+  // When there is no session, return empty dashboard.
+  if (!userId) {
+    return {
+      metrics: [
+        { label: "Open PRs", value: "0", detail: "Sign in to see your repos", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#6366f1" },
+        { label: "Median Merge Time", value: "0d", detail: "No merged PRs yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#8b5cf6" },
+        { label: "Hot Files", value: "0", detail: "No file churn yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f59e0b" },
+        { label: "After-hours Commits", value: "0", detail: "No commit data yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f43f5e" }
+      ],
+      alerts: [{ message: "Sign in with GitHub to see engineering signals for your repos", severity: "info", category: "pr" }],
+      activity: Array.from({ length: 96 }).map((_, index) => ({
+        day: Math.floor(index / 24),
+        hour: index % 24,
+        count: 0,
+        intensity: 0.05
+      })),
+      hotFiles: [],
+      developerSignals: [],
+      repoNames: [],
+      prTimeline: [],
+      doraMetrics: [],
+      teamLeaderboard: [],
+      weeklyMergeData: []
+    };
+  }
+
+  const repoFilter = {
+    members: {
+      some: {
+        userId
       }
-    : undefined;
+    }
+  };
 
   const repos = await prisma.repo.findMany({
     where: repoFilter,
@@ -343,7 +385,7 @@ export async function getDashboardAnalytics(userId?: string | null): Promise<Das
   // ── New: DORA Metrics ──
   const doraMetrics = computeDORAMetrics(
     mergedPrs.map((pr) => ({ openedAt: pr.openedAt, mergedAt: pr.mergedAt })),
-    pullRequests.map((pr) => ({ title: pr.title, mergedAt: pr.mergedAt })),
+    pullRequests.map((pr) => ({ title: pr.title, mergedAt: pr.mergedAt, openedAt: pr.openedAt })),
     recentWindowDays
   );
 
