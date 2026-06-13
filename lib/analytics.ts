@@ -205,59 +205,20 @@ export async function getDashboardAnalytics(userId?: string | null): Promise<Das
   const since = new Date();
   since.setDate(since.getDate() - recentWindowDays);
 
-  // P1 fix: unauthenticated users must not see data from all connected repos.
-  // When there is no session, return empty dashboard.
-  if (!userId) {
-    return {
-      metrics: [
-        { label: "Open PRs", value: "0", detail: "Sign in to see your repos", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#6366f1" },
-        { label: "Median Merge Time", value: "0d", detail: "No merged PRs yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#8b5cf6" },
-        { label: "Hot Files", value: "0", detail: "No file churn yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f59e0b" },
-        { label: "After-hours Commits", value: "0", detail: "No commit data yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f43f5e" }
-      ],
-      alerts: [{ message: "Sign in with GitHub to see engineering signals for your repos", severity: "info", category: "pr" }],
-      activity: Array.from({ length: 96 }).map((_, index) => ({
-        day: Math.floor(index / 24),
-        hour: index % 24,
-        count: 0,
-        intensity: 0.05
-      })),
-      hotFiles: [],
-      developerSignals: [],
-      repoNames: [],
-      prTimeline: [],
-      doraMetrics: [],
-      teamLeaderboard: [],
-      weeklyMergeData: []
-    };
-  }
-
-  const repoFilter = {
-    members: {
-      some: {
-        userId
-      }
-    }
-  };
-
-  const repos = await prisma.repo.findMany({
-    where: repoFilter,
-    select: {
-      id: true,
-      fullName: true
-    }
-  });
-
-  const repoIds = repos.map((repo) => repo.id);
-
   const emptyResult: DashboardAnalytics = {
     metrics: [
-      { label: "Open PRs", value: "0", detail: "Connect a repo to begin", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#6366f1" },
+      { label: "Open PRs", value: "0", detail: userId ? "Connect a repo to begin" : "Sign in or seed demo data", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#6366f1" },
       { label: "Median Merge Time", value: "0d", detail: "No merged PRs yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#8b5cf6" },
       { label: "Hot Files", value: "0", detail: "No file churn yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f59e0b" },
       { label: "After-hours Commits", value: "0", detail: "No commit data yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f43f5e" }
     ],
-    alerts: [{ message: "Connect a GitHub repo to start collecting engineering signals", severity: "info", category: "pr" }],
+    alerts: [{
+      message: userId
+        ? "Connect a GitHub repo to start collecting engineering signals"
+        : "Sign in with GitHub or run demo seed data to populate the dashboard",
+      severity: "info",
+      category: "pr"
+    }],
     activity: Array.from({ length: 96 }).map((_, index) => ({
       day: Math.floor(index / 24),
       hour: index % 24,
@@ -272,6 +233,28 @@ export async function getDashboardAnalytics(userId?: string | null): Promise<Das
     teamLeaderboard: [],
     weeklyMergeData: []
   };
+
+  const repos = await prisma.repo.findMany({
+    where: userId
+      ? {
+          members: {
+            some: {
+              userId
+            }
+          }
+        }
+      : {
+          githubId: {
+            startsWith: "demo-repo-"
+          }
+        },
+    select: {
+      id: true,
+      fullName: true
+    }
+  });
+
+  const repoIds = repos.map((repo) => repo.id);
 
   if (repoIds.length === 0) {
     return emptyResult;

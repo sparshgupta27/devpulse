@@ -91,7 +91,7 @@ export function DORAMetrics({ metrics }: DORAMetricsProps) {
               <div className="relative">
                 <GaugeCircle color={color} delay={idx * 200 + 400} percentage={metric.percentage} />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-sm font-bold text-[var(--dp-text)]" style={{ transform: "rotate(90deg)" }}>
+                  <span className="text-sm font-bold text-[var(--dp-text)]">
                     {metric.value}
                   </span>
                 </div>

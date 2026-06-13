@@ -27,10 +27,11 @@ export function CodeSearch() {
 
     try {
       const response = await fetch(`/api/code/search?q=${encodeURIComponent(trimmedQuery)}`);
-      const data = (await response.json()) as { results: CodeSearchResult[] };
+      const data = (await response.json()) as { results?: CodeSearchResult[] };
+      const matches = data.results ?? [];
 
-      setResults(data.results);
-      setStatus(data.results.length ? `${data.results.length} grounded matches found` : "No matches found");
+      setResults(matches);
+      setStatus(matches.length ? `${matches.length} grounded matches found` : "No matches found");
     } catch {
       setStatus("Code search failed");
     } finally {
