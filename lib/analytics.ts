@@ -171,28 +171,32 @@ function computeDORAMetrics(
       value: `${deplFreq.toFixed(1)}/wk`,
       rating: deplRating,
       description: "Merged PRs per week",
-      percentage: deplPercentage
+      percentage: deplPercentage,
+      status: "measured"
     },
     {
       label: "Lead Time",
       value: formatDays(medianLead),
       rating: leadRating,
       description: "PR open to merge",
-      percentage: leadPercentage
+      percentage: leadPercentage,
+      status: "measured"
     },
     {
       label: "Failure Rate",
       value: `${failureRate.toFixed(0)}%`,
       rating: failRating,
       description: "Est. from revert/hotfix PRs",
-      percentage: failPercentage
+      percentage: failPercentage,
+      status: "measured"
     },
     {
       label: "Restore Time",
       value: restoreTime !== null ? formatDays(restoreTime) : "N/A",
       rating: restoreRating,
       description: restoreTime !== null ? "Avg hotfix/revert merge time" : "No failure PRs to measure",
-      percentage: restorePercentage
+      percentage: restorePercentage,
+      status: restoreTime !== null ? "measured" : "needs-data"
     }
   ];
 }
