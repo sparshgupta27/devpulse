@@ -55,6 +55,32 @@ Recommended webhook events:
 - Pull requests
 - Pull request reviews
 
+## Deploy With Docker
+
+Build the production image:
+
+```bash
+docker build -t devpulse .
+```
+
+Run it with your environment file:
+
+```bash
+docker run -p 3000:3000 --env-file .env devpulse
+```
+
+For production, make sure these are set:
+
+- `DATABASE_URL`
+- `REDIS_URL`
+- `NEXTAUTH_SECRET`
+- `NEXTAUTH_URL`
+- `GITHUB_CLIENT_ID`
+- `GITHUB_CLIENT_SECRET`
+- `GITHUB_WEBHOOK_SECRET`
+
+The container runs Prisma migrations on startup, then serves the app on port `3000`.
+
 ## Planned Features
 
 - GitHub OAuth and repository connection
