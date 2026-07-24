@@ -1,0 +1,2 @@
+ALTER TABLE "Repo" ADD COLUMN "webhookId" INTEGER;
+ALTER TABLE "Repo" ADD COLUMN "backfillStatus" TEXT NOT NULL DEFAULT 'pending';

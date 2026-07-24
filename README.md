@@ -37,19 +37,28 @@ GITHUB_CLIENT_ID="your-client-id"
 GITHUB_CLIENT_SECRET="your-client-secret"
 NEXTAUTH_SECRET="replace-with-a-long-random-string"
 NEXTAUTH_URL="http://localhost:3000"
+GITHUB_WEBHOOK_SECRET="replace-with-a-random-secret"
 ```
 
 ## GitHub Webhook Setup
 
-After a repo is connected, configure a GitHub webhook that points to:
+When a repository is connected, DevPulse automatically installs a GitHub webhook using the signed-in token. The OAuth app must request the `admin:repo_hook` scope, and `GITHUB_WEBHOOK_SECRET` must be set in `.env`.
+
+For local development with real GitHub webhooks, expose the app with a tunnel such as ngrok and set `NEXTAUTH_URL` to the public HTTPS URL before connecting a repository:
 
 ```bash
-http://localhost:3000/api/github/webhook
+ngrok http 3000
 ```
 
-For local development with real GitHub webhooks, expose your app with a tunnel such as ngrok and use the public tunnel URL plus `/api/github/webhook`.
+The installed webhook URL will then be:
 
-Recommended webhook events:
+```bash
+https://your-tunnel.example/api/github/webhook
+```
+
+Connection also starts a background backfill of the last 90 days of pull requests and commits. The connector polls import status and shows the imported counts when complete.
+
+The webhook subscribes to:
 
 - Pushes
 - Pull requests

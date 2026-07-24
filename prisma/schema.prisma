@@ -21,15 +21,17 @@ model User {
 }
 
 model Repo {
-  id          String   @id @default(cuid())
-  githubId    String   @unique
-  owner       String
-  name        String
-  fullName    String
-  private     Boolean  @default(false)
-  connectedAt DateTime @default(now())
-  members     RepoMember[]
-  events      GitHubEvent[]
+  id            String   @id @default(cuid())
+  githubId      String   @unique
+  owner         String
+  name          String
+  fullName      String
+  private       Boolean  @default(false)
+  webhookId     Int?
+  backfillStatus String  @default("pending")
+  connectedAt   DateTime @default(now())
+  members       RepoMember[]
+  events        GitHubEvent[]
   pullRequests PullRequest[]
   fileChanges FileChange[]
 }

@@ -4,28 +4,38 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 jobs:
-  build:
+  ci:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Prisma client
-        run: npm run prisma:generate
-
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build
         run: npm run build
+        env:
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/devpulse"
+          NEXTAUTH_SECRET: "ci-secret-for-build"
+          NEXTAUTH_URL: "http://localhost:3000"
+          GITHUB_CLIENT_ID: "placeholder"
+          GITHUB_CLIENT_SECRET: "placeholder"
+          REDIS_URL: "redis://localhost:6379"
+          GITHUB_WEBHOOK_SECRET: "placeholder"

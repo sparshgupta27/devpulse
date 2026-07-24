@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { cachedFetch } from "@/lib/redis";
 import type { DORAMetric } from "@/components/dora-metrics";
 import type { PRTimelineItem } from "@/components/pr-timeline";
 import type { TeamMemberStats } from "@/components/team-leaderboard";
@@ -201,7 +202,7 @@ function computeDORAMetrics(
   ];
 }
 
-export async function getDashboardAnalytics(userId?: string | null): Promise<DashboardAnalytics> {
+async function computeDashboardAnalytics(userId?: string | null): Promise<DashboardAnalytics> {
   const since = new Date();
   since.setDate(since.getDate() - recentWindowDays);
 
@@ -512,4 +513,12 @@ export async function getDashboardAnalytics(userId?: string | null): Promise<Das
     teamLeaderboard,
     weeklyMergeData
   };
+}
+
+export async function getDashboardAnalytics(userId?: string | null): Promise<DashboardAnalytics> {
+  return cachedFetch(
+    `analytics:${userId ?? "demo"}`,
+    () => computeDashboardAnalytics(userId),
+    300
+  );
 }

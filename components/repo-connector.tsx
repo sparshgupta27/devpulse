@@ -33,6 +33,11 @@ export function RepoConnector() {
   const [status, setStatus] = useState("Checking GitHub connection...");
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnectingRepo, setIsConnectingRepo] = useState(false);
+  const [backfillStatus, setBackfillStatus] = useState<{
+    status: string;
+    fileChanges: number;
+    pullRequests: number;
+  } | null>(null);
 
   useEffect(() => {
     async function loadInitialState() {
@@ -104,11 +109,49 @@ export function RepoConnector() {
         throw new Error("Repo connect failed");
       }
 
-      setStatus(`${repo.fullName} connected`);
+      const data = (await response.json()) as {
+        repo: { id: string };
+        webhookInstalled: boolean;
+        webhookError: string | null;
+      };
+      setBackfillStatus({ status: "in_progress", fileChanges: 0, pullRequests: 0 });
+      setStatus(
+        data.webhookInstalled
+          ? `${repo.fullName} connected. Importing history...`
+          : `${repo.fullName} connected. Importing history; webhook needs attention.`
+      );
+
+      const poll = window.setInterval(async () => {
+        try {
+          const statusResponse = await fetch(`/api/github/repos/${data.repo.id}/status`, {
+            cache: "no-store"
+          });
+          if (!statusResponse.ok) return;
+          const nextStatus = (await statusResponse.json()) as {
+            status: string;
+            fileChanges: number;
+            pullRequests: number;
+          };
+          setBackfillStatus(nextStatus);
+
+          if (nextStatus.status === "complete" || nextStatus.status === "failed") {
+            window.clearInterval(poll);
+            setIsConnectingRepo(false);
+            setStatus(
+              nextStatus.status === "complete"
+                ? `${repo.fullName} imported: ${nextStatus.pullRequests} PRs, ${nextStatus.fileChanges} file changes`
+                : `${repo.fullName} connected, but history import failed`
+            );
+          }
+        } catch {
+          // Keep polling while the background import is running.
+        }
+      }, 2000);
     } catch {
       setStatus("Could not connect repository");
-    } finally {
       setIsConnectingRepo(false);
+    } finally {
+      // The polling loop owns the loading state after a successful connection.
     }
   }
 
@@ -217,6 +260,19 @@ export function RepoConnector() {
               {isConnectingRepo ? "Connecting..." : "Connect repo"}
             </button>
           </div>
+
+          {backfillStatus && backfillStatus.status !== "complete" ? (
+            <div className="mt-4 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] px-4 py-3 text-xs text-[var(--dp-text-2)]">
+              <div className="flex items-center justify-between gap-3">
+                <span>
+                  {backfillStatus.status === "failed" ? "History import failed" : "Importing the last 90 days"}
+                </span>
+                <span className="font-mono text-[var(--dp-text-3)]">
+                  {backfillStatus.pullRequests} PRs · {backfillStatus.fileChanges} file changes
+                </span>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>
