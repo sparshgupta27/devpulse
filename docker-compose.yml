@@ -20,6 +20,26 @@ services:
       - "3000"
     restart: unless-stopped
 
+  worker:
+    build:
+      context: .
+      target: builder
+    command: npm run worker
+    environment:
+      DATABASE_URL: postgresql://devpulse:devpulse@postgres:5432/devpulse?schema=public
+      REDIS_URL: redis://redis:6379
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:
