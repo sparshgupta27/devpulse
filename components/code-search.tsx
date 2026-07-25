@@ -3,16 +3,20 @@
 import { useState } from "react";
 
 type CodeSearchResult = {
-  file: string;
-  line: number;
-  preview: string;
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  functionName: string | null;
+  similarity: number;
 };
 
 export function CodeSearch() {
-  const [query, setQuery] = useState("webhook");
+  const [query, setQuery] = useState("Where is authentication handled?");
   const [results, setResults] = useState<CodeSearchResult[]>([]);
-  const [status, setStatus] = useState("Ask where code lives in this project");
+  const [answer, setAnswer] = useState("");
+  const [status, setStatus] = useState("Index the codebase, then ask a grounded question");
   const [isSearching, setIsSearching] = useState(false);
+  const [isIndexing, setIsIndexing] = useState(false);
 
   async function searchCode() {
     const trimmedQuery = query.trim();
@@ -23,19 +27,51 @@ export function CodeSearch() {
     }
 
     setIsSearching(true);
-    setStatus("Searching codebase...");
+    setStatus("Searching indexed code...");
 
     try {
-      const response = await fetch(`/api/code/search?q=${encodeURIComponent(trimmedQuery)}`);
-      const data = (await response.json()) as { results?: CodeSearchResult[] };
-      const matches = data.results ?? [];
+      const response = await fetch("/api/codebase/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: trimmedQuery })
+      });
+      const data = (await response.json()) as { answer?: string; sources?: CodeSearchResult[]; error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Code search failed");
+      const matches = data.sources ?? [];
 
       setResults(matches);
-      setStatus(matches.length ? `${matches.length} grounded matches found` : "No matches found");
-    } catch {
-      setStatus("Code search failed");
+      setAnswer(data.answer ?? "");
+      setStatus(matches.length ? `${matches.length} grounded sources found` : "No indexed sources found");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Code search failed");
     } finally {
       setIsSearching(false);
+    }
+  }
+
+  async function indexCodebase() {
+    setIsIndexing(true);
+    setStatus("Starting codebase indexing...");
+    try {
+      const response = await fetch("/api/codebase/index", { method: "POST" });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Indexing failed");
+
+      const poll = window.setInterval(async () => {
+        const statusResponse = await fetch("/api/codebase/index", { cache: "no-store" });
+        if (!statusResponse.ok) return;
+        const statusData = (await statusResponse.json()) as { status: string; chunks: number };
+        if (statusData.status === "complete" || statusData.status === "failed") {
+          window.clearInterval(poll);
+          setIsIndexing(false);
+          setStatus(statusData.status === "complete" ? `Indexed ${statusData.chunks} code chunks` : "Codebase indexing failed");
+        } else {
+          setStatus(`Indexing codebase... ${statusData.chunks} chunks ready`);
+        }
+      }, 2000);
+    } catch (error) {
+      setIsIndexing(false);
+      setStatus(error instanceof Error ? error.message : "Indexing failed");
     }
   }
 
@@ -74,15 +110,29 @@ export function CodeSearch() {
           >
             {isSearching ? "Searching..." : "Ask"}
           </button>
+          <button
+            className="w-fit rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-4 py-2 text-sm font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-indigo)] hover:text-[var(--dp-indigo)] disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={isIndexing}
+            onClick={indexCodebase}
+            type="button"
+          >
+            {isIndexing ? "Indexing..." : "Index project"}
+          </button>
         </div>
       </div>
+
+      {answer ? (
+        <div className="mt-4 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-4 text-sm leading-6 text-[var(--dp-text-2)] whitespace-pre-wrap">
+          {answer}
+        </div>
+      ) : null}
 
       {results.length > 0 ? (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {results.map((result, idx) => (
             <article
               className="anim-scale-in group rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 transition-all duration-200 hover:border-[var(--dp-border)] hover:shadow-md"
-              key={`${result.file}-${result.line}-${result.preview}`}
+              key={`${result.filePath}-${result.startLine}`}
               style={{ animationDelay: `${idx * 0.06}s` }}
             >
               <div className="flex items-center gap-2">
@@ -90,11 +140,12 @@ export function CodeSearch() {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <p className="text-xs font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-indigo)]" style={{ fontFamily: "var(--font-mono), monospace" }}>
-                  {result.file}:{result.line}
+                  {result.filePath}:{result.startLine}-{result.endLine}
+                  {result.functionName ? ` (${result.functionName})` : ""}
                 </p>
               </div>
               <p className="mt-1.5 truncate rounded-lg bg-[var(--dp-surface-2)] px-2 py-1 text-xs text-[var(--dp-text-2)]" style={{ fontFamily: "var(--font-mono), monospace" }}>
-                {result.preview}
+                {result.similarity}% semantic match
               </p>
             </article>
           ))}

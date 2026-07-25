@@ -38,7 +38,15 @@ GITHUB_CLIENT_SECRET="your-client-secret"
 NEXTAUTH_SECRET="replace-with-a-long-random-string"
 NEXTAUTH_URL="http://localhost:3000"
 GITHUB_WEBHOOK_SECRET="replace-with-a-random-secret"
+OPENAI_API_KEY="your-openai-api-key"
+GROQ_API_KEY="your-groq-api-key"
 ```
+
+## RAG Codebase Q&A
+
+The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Groq answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
+
+After adding `OPENAI_API_KEY` and `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse indexes the local project checkout and caches answers in Redis.
 
 ## GitHub Webhook Setup
 
@@ -63,6 +71,17 @@ The webhook subscribes to:
 - Pushes
 - Pull requests
 - Pull request reviews
+
+## BullMQ Worker
+
+Webhook ingestion, repository backfills, and code indexing are queued in Redis with three attempts and exponential backoff. Run the app and worker in separate terminals:
+
+```bash
+npm run dev
+npm run worker
+```
+
+The webhook endpoint acknowledges valid events after storing and queueing them; the worker performs the database and indexing work asynchronously.
 
 ## Deploy With Docker
 

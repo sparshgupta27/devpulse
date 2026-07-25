@@ -29,11 +29,13 @@ model Repo {
   private       Boolean  @default(false)
   webhookId     Int?
   backfillStatus String  @default("pending")
+  codeIndexStatus String  @default("pending")
   connectedAt   DateTime @default(now())
   members       RepoMember[]
   events        GitHubEvent[]
   pullRequests PullRequest[]
   fileChanges FileChange[]
+  codeChunks  CodeChunk[]
 }
 
 model RepoMember {
@@ -92,4 +94,20 @@ model FileChange {
   @@index([repoId, path])
   @@index([repoId, changedAt])
   @@unique([repoId, path, commitSha])
+}
+
+model CodeChunk {
+  id           String   @id
+  repoId       String
+  filePath     String
+  functionName String?
+  content     String   @db.Text
+  startLine   Int
+  endLine     Int
+  language    String
+  embedding   Unsupported("vector(1536)")?
+  createdAt   DateTime @default(now())
+  repo        Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId])
 }

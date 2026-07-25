@@ -1,12 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  ingestPullRequest,
-  ingestPullRequestReview,
-  ingestPush,
-  isGitHubWebhookConfigured,
-  storeGitHubEvent,
-  verifyGitHubSignature
-} from "@/lib/webhook";
+import { enqueueGitHubEvent } from "@/lib/queue";
+import { isGitHubWebhookConfigured, storeGitHubEvent, verifyGitHubSignature } from "@/lib/webhook";
 
 export const dynamic = "force-dynamic";
 
@@ -55,27 +49,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Payload missing required repository fields." }, { status: 422 });
   }
 
-  await storeGitHubEvent(event, deliveryId, payload);
-
   try {
-    if (event === "push") {
-      const result = await ingestPush(payload as Parameters<typeof ingestPush>[0]);
-      return NextResponse.json({ status: "ok", event, fileChanges: result.changes });
-    }
+    const repo = await storeGitHubEvent(event, deliveryId, payload);
+    if (!repo) return NextResponse.json({ message: "Repository not found." }, { status: 404 });
 
-    if (event === "pull_request") {
-      await ingestPullRequest(payload as Parameters<typeof ingestPullRequest>[0]);
-      return NextResponse.json({ status: "ok", event });
-    }
+    await enqueueGitHubEvent({
+      type: event as "push" | "pull_request" | "pull_request_review",
+      repoId: repo.id,
+      payload
+    });
 
-    if (event === "pull_request_review") {
-      await ingestPullRequestReview(payload as Parameters<typeof ingestPullRequestReview>[0]);
-      return NextResponse.json({ status: "ok", event });
-    }
+    return NextResponse.json({ status: "queued", event, repoId: repo.id });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Ingestion failed";
     return NextResponse.json({ status: "error", event, message }, { status: 500 });
   }
 
-  return NextResponse.json({ status: "ignored", event });
 }
