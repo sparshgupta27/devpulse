@@ -38,7 +38,6 @@ GITHUB_CLIENT_SECRET="your-client-secret"
 NEXTAUTH_SECRET="replace-with-a-long-random-string"
 NEXTAUTH_URL="http://localhost:3000"
 GITHUB_WEBHOOK_SECRET="replace-with-a-random-secret"
-OPENAI_API_KEY="your-openai-api-key"
 GROQ_API_KEY="your-groq-api-key"
 ```
 
@@ -46,7 +45,7 @@ GROQ_API_KEY="your-groq-api-key"
 
 The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Groq answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
 
-After adding `OPENAI_API_KEY` and `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse indexes the local project checkout and caches answers in Redis.
+After adding `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses local feature-hashed embeddings and Groq for answers, then caches responses in Redis.
 
 ## GitHub Webhook Setup
 

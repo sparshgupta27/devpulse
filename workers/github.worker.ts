@@ -38,22 +38,21 @@ async function main() {
       case "pull_request_review":
         await ingestPullRequestReview(job.data.payload as Parameters<typeof ingestPullRequestReview>[0]);
         return;
-      case "backfill":
-        {
-          const repo = await prisma.repo.findUnique({
-            where: { id: job.data.repoId },
-            select: {
-              members: {
-                select: { user: { select: { githubAccessToken: true } } },
-                take: 1
-              }
+      case "backfill": {
+        const repo = await prisma.repo.findUnique({
+          where: { id: job.data.repoId },
+          select: {
+            members: {
+              select: { user: { select: { githubAccessToken: true } } },
+              take: 1
             }
-          });
-          const token = repo?.members[0]?.user.githubAccessToken;
-          if (!token) throw new Error(`No GitHub token available for repo ${job.data.repoId}`);
-          await backfillRepo(job.data.repoId, job.data.owner, job.data.repo, token);
-        }
+          }
+        });
+        const token = repo?.members[0]?.user.githubAccessToken;
+        if (!token) throw new Error(`No GitHub token available for repo ${job.data.repoId}`);
+        await backfillRepo(job.data.repoId, job.data.owner, job.data.repo, token);
         return;
+      }
       case "index_codebase": {
         await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "in_progress" } });
         try {

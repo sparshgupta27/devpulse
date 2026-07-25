@@ -1,20 +1,26 @@
-import OpenAI from "openai";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { CodeChunkInput } from "@/lib/chunker";
 
-function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured.");
-  return new OpenAI({ apiKey });
-}
-
 export async function embedText(text: string) {
-  const response = await getOpenAIClient().embeddings.create({
-    model: "text-embedding-3-small",
-    input: text.slice(0, 24000)
-  });
-  return response.data[0]?.embedding ?? [];
+  // Keep embeddings local so Groq is the only external API required by RAG.
+  // Feature hashing gives stable vectors with the same pgvector dimension.
+  const dimensions = 1536;
+  const vector = new Array<number>(dimensions).fill(0);
+  const tokens = text
+    .toLowerCase()
+    .slice(0, 24000)
+    .match(/[a-z0-9_$./-]+/g) ?? [];
+
+  for (const token of tokens) {
+    const digest = createHash("sha256").update(token).digest();
+    const index = digest.readUInt32BE(0) % dimensions;
+    const sign = digest[4] % 2 === 0 ? 1 : -1;
+    vector[index] += sign;
+  }
+
+  const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+  return magnitude ? vector.map((value) => value / magnitude) : vector;
 }
 
 export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) {

@@ -25,8 +25,8 @@ export async function POST(request: Request) {
   if (!query || query.length < 3) {
     return NextResponse.json({ error: "Ask a question with at least 3 characters." }, { status: 400 });
   }
-  if (!process.env.OPENAI_API_KEY || !process.env.GROQ_API_KEY) {
-    return NextResponse.json({ error: "Add OPENAI_API_KEY and GROQ_API_KEY to .env to enable RAG Q&A." }, { status: 503 });
+  if (!process.env.GROQ_API_KEY) {
+    return NextResponse.json({ error: "Add GROQ_API_KEY to .env to enable RAG Q&A." }, { status: 503 });
   }
 
   const accessibleRepo = await getAccessibleRepo(userId);
