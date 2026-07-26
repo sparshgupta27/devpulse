@@ -58,7 +58,7 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
       params.delete("repo");
     }
     const query = params.toString();
-    router.replace(query ? `/?${query}` : "/");
+    router.replace(query ? `/?${query}` : "/", { scroll: false });
     setIsOpen(false);
   }
 
