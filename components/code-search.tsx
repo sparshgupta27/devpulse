@@ -7,6 +7,8 @@ type CodeSearchResult = {
   filePath: string;
   startLine: number;
   endLine: number;
+};
+
 export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const [status, setStatus] = useState("Index the codebase to explore its architecture");
   const [isIndexing, setIsIndexing] = useState(false);
