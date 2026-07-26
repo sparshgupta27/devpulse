@@ -9,13 +9,19 @@ import { TeamLeaderboard } from "@/components/team-leaderboard";
 import { SmartAlerts } from "@/components/smart-alerts";
 import { CodeSearch } from "@/components/code-search";
 import { RepoConnector } from "@/components/repo-connector";
+import { RepoSwitcher } from "@/components/repo-switcher";
 import { getDashboardAnalytics } from "@/lib/analytics";
 import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const analytics = await getDashboardAnalytics(getSessionUserId());
+export default async function Home({
+  searchParams
+}: {
+  searchParams: { repo?: string };
+}) {
+  const activeRepoId = searchParams.repo ?? null;
+  const analytics = await getDashboardAnalytics(getSessionUserId(), activeRepoId);
 
   return (
     <main className="min-h-screen">
@@ -51,12 +57,7 @@ export default async function Home() {
           </div>
 
           <div className="flex items-center gap-3">
-            {analytics.repoNames.length > 0 && (
-              <div className="hidden items-center gap-1.5 rounded-lg bg-[var(--dp-surface-2)] px-3 py-1.5 md:flex">
-                <div className="h-2 w-2 rounded-full bg-[var(--dp-emerald)]" />
-                <span className="text-xs text-[var(--dp-text-2)]">{analytics.repoNames.join(", ")}</span>
-              </div>
-            )}
+            <RepoSwitcher activeRepoId={activeRepoId} />
             <ThemeToggle />
           </div>
         </div>
@@ -150,7 +151,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <CodeSearch />
+        <CodeSearch activeRepoId={activeRepoId} />
 
         <div id="github-connection">
           <RepoConnector />

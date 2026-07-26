@@ -202,7 +202,7 @@ function computeDORAMetrics(
   ];
 }
 
-async function computeDashboardAnalytics(userId?: string | null): Promise<DashboardAnalytics> {
+async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: string | null): Promise<DashboardAnalytics> {
   const since = new Date();
   since.setDate(since.getDate() - recentWindowDays);
 
@@ -235,20 +235,24 @@ async function computeDashboardAnalytics(userId?: string | null): Promise<Dashbo
     weeklyMergeData: []
   };
 
-  const repos = await prisma.repo.findMany({
-    where: userId
-      ? {
-          members: {
-            some: {
-              userId
-            }
-          }
-        }
-      : {
-          githubId: {
-            startsWith: "demo-repo-"
+  const repoWhereClause = userId
+    ? {
+        members: {
+          some: {
+            userId
           }
         },
+        ...(activeRepoId && activeRepoId !== "all" ? { id: activeRepoId } : {})
+      }
+    : {
+        githubId: {
+          startsWith: "demo-repo-"
+        },
+        ...(activeRepoId && activeRepoId !== "all" ? { id: activeRepoId } : {})
+      };
+
+  const repos = await prisma.repo.findMany({
+    where: repoWhereClause,
     select: {
       id: true,
       fullName: true
@@ -515,10 +519,10 @@ async function computeDashboardAnalytics(userId?: string | null): Promise<Dashbo
   };
 }
 
-export async function getDashboardAnalytics(userId?: string | null): Promise<DashboardAnalytics> {
+export async function getDashboardAnalytics(userId?: string | null, activeRepoId?: string | null): Promise<DashboardAnalytics> {
   return cachedFetch(
-    `analytics:${userId ?? "demo"}`,
-    () => computeDashboardAnalytics(userId),
+    `analytics:${userId ?? "demo"}:${activeRepoId ?? "all"}`,
+    () => computeDashboardAnalytics(userId, activeRepoId),
     300
   );
 }

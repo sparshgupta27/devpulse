@@ -10,7 +10,7 @@ type CodeSearchResult = {
   similarity: number;
 };
 
-export function CodeSearch() {
+export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const [query, setQuery] = useState("Where is authentication handled?");
   const [results, setResults] = useState<CodeSearchResult[]>([]);
   const [answer, setAnswer] = useState("");
@@ -33,7 +33,7 @@ export function CodeSearch() {
       const response = await fetch("/api/codebase/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: trimmedQuery })
+        body: JSON.stringify({ query: trimmedQuery, repoId: activeRepoId ?? undefined })
       });
       const data = (await response.json()) as { answer?: string; sources?: CodeSearchResult[]; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Code search failed");
@@ -53,12 +53,17 @@ export function CodeSearch() {
     setIsIndexing(true);
     setStatus("Starting codebase indexing...");
     try {
-      const response = await fetch("/api/codebase/index", { method: "POST" });
+      const response = await fetch("/api/codebase/index", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repoId: activeRepoId ?? undefined })
+      });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "Indexing failed");
 
       const poll = window.setInterval(async () => {
-        const statusResponse = await fetch("/api/codebase/index", { cache: "no-store" });
+        const repoParam = activeRepoId ? `?repoId=${activeRepoId}` : "";
+        const statusResponse = await fetch(`/api/codebase/index${repoParam}`, { cache: "no-store" });
         if (!statusResponse.ok) return;
         const statusData = (await statusResponse.json()) as { status: string; chunks: number };
         if (statusData.status === "complete" || statusData.status === "failed") {

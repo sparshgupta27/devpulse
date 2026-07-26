@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type SessionResponse = {
   authenticated: boolean;
@@ -26,6 +27,7 @@ type GitHubConfigResponse = {
 };
 
 export function RepoConnector() {
+  const router = useRouter();
   const [session, setSession] = useState<SessionResponse | null>(null);
   const [githubConfig, setGithubConfig] = useState<GitHubConfigResponse | null>(null);
   const [repos, setRepos] = useState<Repo[]>([]);
@@ -142,6 +144,9 @@ export function RepoConnector() {
                 ? `${repo.fullName} imported: ${nextStatus.pullRequests} PRs, ${nextStatus.fileChanges} file changes`
                 : `${repo.fullName} connected, but history import failed`
             );
+            if (nextStatus.status === "complete") {
+              router.replace(`/?repo=${data.repo.id}`);
+            }
           }
         } catch {
           // Keep polling while the background import is running.

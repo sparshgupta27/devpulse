@@ -5,18 +5,29 @@ import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-async function getAccessibleRepo(userId: string | null) {
+async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
+  const where = userId
+    ? { members: { some: { userId } } }
+    : { githubId: { startsWith: "demo-repo-" } };
+
+  if (requestedRepoId && requestedRepoId !== "all") {
+    return prisma.repo.findFirst({
+      where: { ...where, id: requestedRepoId },
+      select: { id: true }
+    });
+  }
+
   return prisma.repo.findFirst({
-    where: userId
-      ? { members: { some: { userId } } }
-      : { githubId: { startsWith: "demo-repo-" } },
+    where,
     orderBy: { connectedAt: "desc" },
     select: { id: true }
   });
 }
 
-export async function GET() {
-  const repo = await getAccessibleRepo(getSessionUserId());
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const requestedRepoId = url.searchParams.get("repoId");
+  const repo = await getAccessibleRepo(getSessionUserId(), requestedRepoId);
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
 
   const [repoStatus, count] = await Promise.all([
@@ -27,8 +38,9 @@ export async function GET() {
   return NextResponse.json({ repoId: repo.id, status: repoStatus?.codeIndexStatus ?? "pending", chunks: count });
 }
 
-export async function POST() {
-  const repo = await getAccessibleRepo(getSessionUserId());
+export async function POST(request: Request) {
+  const body = (await request.json()) as { repoId?: string };
+  const repo = await getAccessibleRepo(getSessionUserId(), body.repoId);
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
 
   if (!process.env.GROQ_API_KEY) {

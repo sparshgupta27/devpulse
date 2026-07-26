@@ -65,22 +65,28 @@ export async function GET(request: NextRequest) {
 
   const results: SearchResult[] = [];
 
+  const requestedRepoId = request.nextUrl.searchParams.get("repoId");
+
   // 1. Query database records for matched PRs and file changes within the active repositories
   try {
-    const repos = await prisma.repo.findMany({
-      where: userId
-        ? {
-            members: {
-              some: {
-                userId
-              }
-            }
-          }
-        : {
-            githubId: {
-              startsWith: "demo-repo-"
+    const repoWhere = userId
+      ? {
+          members: {
+            some: {
+              userId
             }
           },
+          ...(requestedRepoId && requestedRepoId !== "all" ? { id: requestedRepoId } : {})
+        }
+      : {
+          githubId: {
+            startsWith: "demo-repo-"
+          },
+          ...(requestedRepoId && requestedRepoId !== "all" ? { id: requestedRepoId } : {})
+        };
+
+    const repos = await prisma.repo.findMany({
+      where: repoWhere,
       select: {
         id: true,
         name: true,
