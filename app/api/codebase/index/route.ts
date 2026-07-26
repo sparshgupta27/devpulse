@@ -7,7 +7,12 @@ export const dynamic = "force-dynamic";
 
 async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
   const where = userId
-    ? { members: { some: { userId } } }
+    ? {
+        OR: [
+          { members: { some: { userId } } },
+          { githubId: { startsWith: "demo-repo-" } }
+        ]
+      }
     : { githubId: { startsWith: "demo-repo-" } };
 
   if (requestedRepoId && requestedRepoId !== "all") {

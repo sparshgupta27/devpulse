@@ -28,11 +28,10 @@ export async function GET(request: NextRequest) {
   try {
     const repoWhere = userId
       ? {
-          members: {
-            some: {
-              userId
-            }
-          },
+          OR: [
+            { members: { some: { userId } } },
+            { githubId: { startsWith: "demo-repo-" } }
+          ],
           ...(requestedRepoId && requestedRepoId !== "all" ? { id: requestedRepoId } : {})
         }
       : {

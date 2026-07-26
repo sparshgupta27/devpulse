@@ -60,17 +60,26 @@ async function main() {
             select: {
               owner: true,
               name: true,
+              githubId: true,
               members: {
+                where: { user: { githubAccessToken: { not: null } } },
                 select: { user: { select: { githubAccessToken: true } } },
                 take: 1
               }
             }
           });
-          const token = repoData?.members[0]?.user.githubAccessToken;
-          if (!repoData || !token) throw new Error(`No GitHub token available for repo ${job.data.repoId}`);
+          if (!repoData) throw new Error(`Repo ${job.data.repoId} not found`);
 
-          const { chunkGitHubRepository } = await import("../lib/chunker");
-          const chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
+          const token = repoData.members[0]?.user.githubAccessToken;
+          
+          let chunks;
+          if (token && !repoData.githubId.startsWith("demo-repo-")) {
+            const { chunkGitHubRepository } = await import("../lib/chunker");
+            chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
+          } else {
+            const { chunkRepository } = await import("../lib/chunker");
+            chunks = await chunkRepository(process.cwd());
+          }
           await indexCodeChunks(job.data.repoId, chunks);
           await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "complete" } });
         } catch (error) {

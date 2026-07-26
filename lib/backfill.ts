@@ -45,27 +45,31 @@ export async function backfillRepo(repoId: string, owner: string, name: string, 
     for (const commit of commits) {
       const authorLogin = commit.author?.login ?? commit.commit.author?.name ?? "unknown";
       const changedAt = commit.commit.author?.date ? new Date(commit.commit.author.date) : new Date();
-      const files = await fetchGitHubCommitFiles(owner, name, commit.sha, token);
+      try {
+        const files = await fetchGitHubCommitFiles(owner, name, commit.sha, token);
 
-      for (const file of files) {
-        await prisma.fileChange.upsert({
-          where: { repoId_path_commitSha: { repoId, path: file.filename, commitSha: commit.sha } },
-          create: {
-            repoId,
-            path: file.filename,
-            authorLogin,
-            commitSha: commit.sha,
-            changedAt,
-            additions: file.additions,
-            deletions: file.deletions
-          },
-          update: {
-            authorLogin,
-            changedAt,
-            additions: file.additions,
-            deletions: file.deletions
-          }
-        });
+        for (const file of files) {
+          await prisma.fileChange.upsert({
+            where: { repoId_path_commitSha: { repoId, path: file.filename, commitSha: commit.sha } },
+            create: {
+              repoId,
+              path: file.filename,
+              authorLogin,
+              commitSha: commit.sha,
+              changedAt,
+              additions: file.additions,
+              deletions: file.deletions
+            },
+            update: {
+              authorLogin,
+              changedAt,
+              additions: file.additions,
+              deletions: file.deletions
+            }
+          });
+        }
+      } catch (error) {
+        console.error(`Failed to backfill files for commit ${commit.sha}:`, error);
       }
     }
 

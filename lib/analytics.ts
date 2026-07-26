@@ -237,17 +237,14 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
 
   const repoWhereClause = userId
     ? {
-        members: {
-          some: {
-            userId
-          }
-        },
+        OR: [
+          { members: { some: { userId } } },
+          { githubId: { startsWith: "demo-repo-" } }
+        ],
         ...(activeRepoId && activeRepoId !== "all" ? { id: activeRepoId } : {})
       }
     : {
-        githubId: {
-          startsWith: "demo-repo-"
-        },
+        githubId: { startsWith: "demo-repo-" },
         ...(activeRepoId && activeRepoId !== "all" ? { id: activeRepoId } : {})
       };
 

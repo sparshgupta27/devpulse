@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { cachedFetch } from "@/lib/redis";
+
 type GitHubTokenResponse = {
   access_token?: string;
   error?: string;
@@ -315,7 +318,3 @@ export async function fetchGitHubFileContent(
 
   return response.text();
 }
-
-import { createHash } from "node:crypto";
-import { cachedFetch } from "@/lib/redis";
-

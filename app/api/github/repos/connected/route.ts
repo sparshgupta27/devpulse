@@ -10,11 +10,10 @@ export async function GET() {
   const repos = await prisma.repo.findMany({
     where: userId
       ? {
-          members: {
-            some: {
-              userId
-            }
-          }
+          OR: [
+            { members: { some: { userId } } },
+            { githubId: { startsWith: "demo-repo-" } }
+          ]
         }
       : {
           githubId: {
