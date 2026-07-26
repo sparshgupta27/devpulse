@@ -71,67 +71,49 @@ function TreeItem({ node, selectedPath, onSelect, level = 0 }: { node: TreeNode;
 export function CodeExplorer({ activeRepoId }: { activeRepoId: string | null }) {
   const [tree, setTree] = useState<TreeNode[]>([]);
   const [selectedPath, setSelectedPath] = useState<string>("");
-  const [ownership, setOwnership] = useState<OwnershipData | null>(null);
   const [mermaidCode, setMermaidCode] = useState<string>("");
-  const [loading, setLoading] = useState(false);
   const [generatingArch, setGeneratingArch] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!activeRepoId) {
       setTree([]);
-      setOwnership(null);
       setSelectedPath("");
       setMermaidCode("");
       return;
     }
 
+    let isSubscribed = true;
+
     async function fetchTree() {
       try {
         const res = await fetch(`/api/codebase/tree?repoId=${activeRepoId}`);
         const data = await res.json();
-        if (res.ok) {
+        if (res.ok && data.tree?.length > 0 && isSubscribed) {
           setTree(data.tree);
         }
       } catch (err) {
         console.error("Failed to fetch tree", err);
       }
     }
+
     fetchTree();
-  }, [activeRepoId]);
 
-  useEffect(() => {
-    if (!activeRepoId || !selectedPath) {
-      setOwnership(null);
-      setMermaidCode("");
-      return;
-    }
+    const pollInterval = setInterval(() => {
+      if (tree.length === 0) fetchTree();
+    }, 3000);
 
-    async function fetchOwnership() {
-      setLoading(true);
-      setError("");
-      setMermaidCode("");
-      try {
-        const res = await fetch(`/api/codebase/ownership?repoId=${activeRepoId}&path=${encodeURIComponent(selectedPath)}`);
-        const data = await res.json();
-        if (res.ok) {
-          setOwnership(data);
-        } else {
-          setError(data.error);
-        }
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOwnership();
-  }, [selectedPath, activeRepoId]);
+    return () => {
+      isSubscribed = false;
+      clearInterval(pollInterval);
+    };
+  }, [activeRepoId, tree.length]);
 
   async function generateArchitecture() {
     if (!activeRepoId) return;
     setGeneratingArch(true);
     setMermaidCode("");
+    setError("");
     try {
       const res = await fetch("/api/codebase/architecture", {
         method: "POST",
@@ -151,31 +133,23 @@ export function CodeExplorer({ activeRepoId }: { activeRepoId: string | null }) 
     }
   }
 
-  if (!activeRepoId) {
-    return (
-      <div className="glass-card p-5 text-center text-sm text-[var(--dp-text-3)]">
-        Please select a specific repository to explore code ownership and architecture.
-      </div>
-    );
+  if (!activeRepoId || tree.length === 0) {
+    return null; // Only appear when the project is indexed and the tree exists
   }
 
   return (
-    <div className="glass-card flex h-[600px] overflow-hidden anim-slide-up">
+    <div className="glass-card flex h-[600px] overflow-hidden anim-slide-up mt-6">
       {/* Sidebar Tree */}
       <div className="w-1/3 overflow-y-auto border-r border-[var(--dp-border)] p-4">
-        <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-[var(--dp-text-3)]">File Explorer</h3>
-        {tree.length === 0 ? (
-          <p className="text-xs text-[var(--dp-text-3)]">Loading tree...</p>
-        ) : (
-          tree
-            .sort((a, b) => {
-              if (a.type === b.type) return a.name.localeCompare(b.name);
-              return a.type === "directory" ? -1 : 1;
-            })
-            .map((node) => (
-              <TreeItem key={node.path} node={node} selectedPath={selectedPath} onSelect={setSelectedPath} />
-            ))
-        )}
+        <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-[var(--dp-text-3)]">Codebase Structure</h3>
+        {tree
+          .sort((a, b) => {
+            if (a.type === b.type) return a.name.localeCompare(b.name);
+            return a.type === "directory" ? -1 : 1;
+          })
+          .map((node) => (
+            <TreeItem key={node.path} node={node} selectedPath={selectedPath} onSelect={setSelectedPath} />
+          ))}
       </div>
 
       {/* Main Content */}
@@ -183,71 +157,38 @@ export function CodeExplorer({ activeRepoId }: { activeRepoId: string | null }) 
         {!selectedPath ? (
           <div className="flex h-full flex-col items-center justify-center text-[var(--dp-text-3)]">
             <FolderIcon />
-            <p className="mt-2 text-sm">Select a file or folder to view ownership</p>
+            <p className="mt-2 text-sm">Select a file or folder to visualize its architecture</p>
           </div>
-        ) : loading ? (
-          <p className="text-sm text-[var(--dp-text-2)]">Analyzing ownership...</p>
-        ) : error ? (
-          <p className="text-sm text-[var(--dp-rose)]">{error}</p>
-        ) : ownership ? (
-          <div className="flex flex-col gap-8">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--dp-text)]">{ownership.path}</h2>
-              <p className="text-sm text-[var(--dp-text-3)]">
-                {ownership.totalCommits} commits analyzed in this path
-              </p>
+        ) : (
+          <div className="flex flex-col h-full">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-[var(--dp-text)]">{selectedPath}</h2>
+              <p className="text-sm text-[var(--dp-text-3)]">Explore the architecture and dependencies</p>
             </div>
 
-            <div>
-              <h3 className="mb-3 text-sm font-medium text-[var(--dp-text-2)]">Code Ownership (Who-to-Ask)</h3>
-              <div className="flex flex-col gap-3">
-                {ownership.contributors.length === 0 ? (
-                  <p className="text-xs text-[var(--dp-text-3)]">No commit history found.</p>
-                ) : (
-                  ownership.contributors.map((c) => (
-                    <div key={c.author} className="flex items-center gap-4">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--dp-indigo)] text-xs font-bold text-white">
-                        {c.author.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between text-sm">
-                          <span className="font-medium text-[var(--dp-text)]">{c.author}</span>
-                          <span className="text-[var(--dp-text-2)]">{Math.round(c.percentage)}%</span>
-                        </div>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--dp-surface-3)]">
-                          <div 
-                            className="h-full rounded-full bg-[var(--dp-indigo)]" 
-                            style={{ width: `${c.percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="border-t border-[var(--dp-border-subtle)] pt-6">
-              <h3 className="mb-3 text-sm font-medium text-[var(--dp-text-2)]">Architecture & Dependencies</h3>
+            <div className="flex-1 flex flex-col">
               <button
                 className="w-fit rounded-xl bg-[var(--dp-indigo)] px-4 py-2 text-sm font-medium text-white transition-all hover:opacity-90 disabled:opacity-50"
                 onClick={generateArchitecture}
                 disabled={generatingArch}
               >
-                {generatingArch ? "Generating via AI..." : "Generate Architecture Map"}
+                {generatingArch ? "Analyzing architecture..." : "Generate Architecture Diagram"}
               </button>
 
+              {error && <p className="mt-4 text-sm text-[var(--dp-rose)]">{error}</p>}
+
               {mermaidCode && (
-                <div className="mt-4 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface-2)] p-4 overflow-x-auto">
-                  <pre className="text-xs text-[var(--dp-text-2)]">
+                <div className="mt-6 flex-1 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface-2)] p-4 overflow-auto min-h-[300px]">
+                  <h3 className="mb-3 text-xs font-medium text-[var(--dp-text-3)] uppercase tracking-wide">Mermaid Graph</h3>
+                  <pre className="text-xs text-[var(--dp-text-2)] font-mono">
                     {mermaidCode}
                   </pre>
-                  <p className="mt-2 text-[10px] text-[var(--dp-amber)]">* Rendering mermaid graphs requires a client library like mermaid.js which is omitted here for simplicity, but the syntax is valid!</p>
+                  <p className="mt-4 text-[10px] text-[var(--dp-amber)]">* Rendering mermaid graphs visually requires adding mermaid.js. You can copy this code to the Mermaid Live Editor for now.</p>
                 </div>
               )}
             </div>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );
