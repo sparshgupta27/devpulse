@@ -27,13 +27,15 @@ export async function GET(request: NextRequest) {
   // 1. Query database records for matched PRs and file changes within the active repositories
   try {
     const repoWhere = userId
-      ? {
-          OR: [
-            { members: { some: { userId } } },
-            { githubId: { startsWith: "demo-repo-" } }
-          ],
-          ...(requestedRepoId && requestedRepoId !== "all" ? { id: requestedRepoId } : {})
-        }
+      ? requestedRepoId && requestedRepoId !== "all"
+        ? {
+            id: requestedRepoId,
+            OR: [
+              { members: { some: { userId } } },
+              { githubId: { startsWith: "demo-repo-" } }
+            ]
+          }
+        : { members: { some: { userId } } }
       : {
           githubId: {
             startsWith: "demo-repo-"
