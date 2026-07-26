@@ -32,6 +32,7 @@ export function RepoConnector() {
   const [githubConfig, setGithubConfig] = useState<GitHubConfigResponse | null>(null);
   const [repos, setRepos] = useState<Repo[]>([]);
   const [selectedRepoId, setSelectedRepoId] = useState("");
+  const [connectedGithubIds, setConnectedGithubIds] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState("Checking GitHub connection...");
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnectingRepo, setIsConnectingRepo] = useState(false);
@@ -71,14 +72,29 @@ export function RepoConnector() {
     setStatus("Loading repositories...");
 
     try {
-      const response = await fetch("/api/github/repos");
-      if (!response.ok) {
+      const [repoResponse, connectedResponse] = await Promise.all([
+        fetch("/api/github/repos"),
+        fetch("/api/github/repos/connected")
+      ]);
+
+      if (!repoResponse.ok) {
         throw new Error("Repo load failed");
       }
 
-      const data = (await response.json()) as { repos: Repo[] };
+      const data = (await repoResponse.json()) as { repos: Repo[] };
       setRepos(data.repos);
       setSelectedRepoId(data.repos[0]?.githubId ?? "");
+
+      if (connectedResponse.ok) {
+        const connectedData = (await connectedResponse.json()) as { repos: Array<{ id: string; fullName: string }> };
+        const connectedNames = new Set(connectedData.repos.map((r) => r.fullName));
+        // Match connected repos by fullName since the connected API uses internal IDs
+        const connectedIds = new Set(
+          data.repos.filter((r) => connectedNames.has(r.fullName)).map((r) => r.githubId)
+        );
+        setConnectedGithubIds(connectedIds);
+      }
+
       setStatus(data.repos.length ? "Choose a repository to connect" : "No repositories found");
     } catch {
       setStatus("Could not load GitHub repositories");
@@ -251,18 +267,22 @@ export function RepoConnector() {
               <option value="">Select a repository</option>
               {repos.map((repo) => (
                 <option key={repo.githubId} value={repo.githubId}>
-                  {repo.fullName}
+                  {connectedGithubIds.has(repo.githubId) ? `✓ ${repo.fullName} (connected)` : repo.fullName}
                 </option>
               ))}
             </select>
 
             <button
-              className="w-fit rounded-xl bg-[var(--dp-surface-3)] px-4 py-2 text-sm font-medium text-[var(--dp-text)] transition-all duration-200 hover:bg-[var(--dp-surface-2)] disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!selectedRepoId || isConnectingRepo}
+              className={`w-fit rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+                connectedGithubIds.has(selectedRepoId)
+                  ? "border border-[var(--dp-emerald)] bg-transparent text-[var(--dp-emerald)]"
+                  : "bg-[var(--dp-surface-3)] text-[var(--dp-text)] hover:bg-[var(--dp-surface-2)]"
+              }`}
+              disabled={!selectedRepoId || isConnectingRepo || connectedGithubIds.has(selectedRepoId)}
               onClick={connectRepo}
               type="button"
             >
-              {isConnectingRepo ? "Connecting..." : "Connect repo"}
+              {isConnectingRepo ? "Connecting..." : connectedGithubIds.has(selectedRepoId) ? "✓ Connected" : "Connect repo"}
             </button>
           </div>
 
