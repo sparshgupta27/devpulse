@@ -27,6 +27,11 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   }, [activeRepoId]);
 
   async function searchCode() {
+    if (!activeRepoId) {
+      setStatus("Please select a specific repository to search.");
+      return;
+    }
+
     const trimmedQuery = query.trim();
 
     if (!trimmedQuery) {
@@ -58,6 +63,11 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   }
 
   async function indexCodebase() {
+    if (!activeRepoId) {
+      setStatus("Please select a specific repository to index.");
+      return;
+    }
+
     setIsIndexing(true);
     setStatus("Starting codebase indexing...");
     try {

@@ -24,11 +24,7 @@ async function getAccessibleRepo(userId: string | null, requestedRepoId?: string
     });
   }
 
-  return prisma.repo.findFirst({
-    where,
-    orderBy: { connectedAt: "desc" },
-    select: { id: true }
-  });
+  return null;
 }
 
 export async function POST(request: Request) {
