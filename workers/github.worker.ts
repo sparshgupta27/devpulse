@@ -24,7 +24,6 @@ async function main() {
   const { prisma } = await import("../lib/prisma");
   const { ingestPullRequest, ingestPullRequestReview, ingestPush } = await import("../lib/webhook");
   const { backfillRepo } = await import("../lib/backfill");
-  const { chunkRepository } = await import("../lib/chunker");
   const { indexCodeChunks } = await import("../lib/embeddings");
 
   async function processJob(job: Job<GitHubJobData>) {
@@ -56,7 +55,22 @@ async function main() {
       case "index_codebase": {
         await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "in_progress" } });
         try {
-          const chunks = await chunkRepository(process.cwd());
+          const repoData = await prisma.repo.findUnique({
+            where: { id: job.data.repoId },
+            select: {
+              owner: true,
+              name: true,
+              members: {
+                select: { user: { select: { githubAccessToken: true } } },
+                take: 1
+              }
+            }
+          });
+          const token = repoData?.members[0]?.user.githubAccessToken;
+          if (!repoData || !token) throw new Error(`No GitHub token available for repo ${job.data.repoId}`);
+
+          const { chunkGitHubRepository } = await import("../lib/chunker");
+          const chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
           await indexCodeChunks(job.data.repoId, chunks);
           await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "complete" } });
         } catch (error) {

@@ -92,3 +92,48 @@ export async function chunkRepository(root: string) {
   await walk(root);
   return chunks;
 }
+
+/**
+ * Chunk a GitHub repository by fetching its file tree and contents
+ * via the GitHub API. This allows indexing any connected repo, not
+ * just the local DevPulse project.
+ */
+export async function chunkGitHubRepository(
+  owner: string,
+  name: string,
+  token: string
+): Promise<CodeChunkInput[]> {
+  const { fetchGitHubRepoTree, fetchGitHubFileContent } = await import("@/lib/github");
+
+  const tree = await fetchGitHubRepoTree(owner, name, token);
+  const chunks: CodeChunkInput[] = [];
+  let filesSeen = 0;
+
+  for (const item of tree) {
+    if (filesSeen >= maxFiles) break;
+
+    const ext = "." + (item.path.split(".").pop() ?? "").toLowerCase();
+    const language = languages[ext];
+    if (!language) continue;
+
+    const basename = item.path.split("/").pop() ?? "";
+    if (ignoredFiles.has(basename)) continue;
+
+    // Skip files in ignored directories
+    const pathParts = item.path.split("/");
+    if (pathParts.some((part) => ignoredDirectories.has(part))) continue;
+
+    // Skip files larger than the limit
+    if (item.size && item.size > maxFileBytes) continue;
+
+    try {
+      const content = await fetchGitHubFileContent(owner, name, item.path, token);
+      chunks.push(...chunkFile(content, item.path, language));
+      filesSeen += 1;
+    } catch {
+      // Skip files that can't be fetched (binary, too large, etc.)
+    }
+  }
+
+  return chunks;
+}

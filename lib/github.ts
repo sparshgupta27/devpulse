@@ -267,5 +267,55 @@ export async function fetchGitHubRepos(accessToken: string) {
 
   return (await response.json()) as GitHubRepo[];
 }
+
+export type GitHubTreeItem = {
+  path: string;
+  mode: string;
+  type: "blob" | "tree";
+  sha: string;
+  size?: number;
+};
+
+/**
+ * Fetch the full file tree of a repository's default branch using the
+ * recursive tree API (single request for the entire tree).
+ */
+export async function fetchGitHubRepoTree(owner: string, repo: string, token: string): Promise<GitHubTreeItem[]> {
+  const data = await githubFetch<{ tree: GitHubTreeItem[]; truncated: boolean }>(
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`,
+    token
+  );
+  return data.tree.filter((item) => item.type === "blob");
+}
+
+/**
+ * Fetch the raw content of a single file from GitHub.
+ * Uses the raw media type to get the file content directly as text.
+ */
+export async function fetchGitHubFileContent(
+  owner: string,
+  repo: string,
+  filePath: string,
+  token: string
+): Promise<string> {
+  const response = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeURIComponent(filePath)}`,
+    {
+      headers: {
+        ...githubApiHeaders,
+        Accept: "application/vnd.github.raw+json",
+        Authorization: `Bearer ${token}`
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${filePath}: ${response.status}`);
+  }
+
+  return response.text();
+}
+
 import { createHash } from "node:crypto";
 import { cachedFetch } from "@/lib/redis";
+
