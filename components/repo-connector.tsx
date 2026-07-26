@@ -267,22 +267,18 @@ export function RepoConnector() {
               <option value="">Select a repository</option>
               {repos.map((repo) => (
                 <option key={repo.githubId} value={repo.githubId}>
-                  {connectedGithubIds.has(repo.githubId) ? `✓ ${repo.fullName} (connected)` : repo.fullName}
+                  {repo.fullName}
                 </option>
               ))}
             </select>
 
             <button
-              className={`w-fit rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-                connectedGithubIds.has(selectedRepoId)
-                  ? "border border-[var(--dp-emerald)] bg-transparent text-[var(--dp-emerald)]"
-                  : "bg-[var(--dp-surface-3)] text-[var(--dp-text)] hover:bg-[var(--dp-surface-2)]"
-              }`}
-              disabled={!selectedRepoId || isConnectingRepo || connectedGithubIds.has(selectedRepoId)}
+              className="w-fit rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 bg-[var(--dp-surface-3)] text-[var(--dp-text)] hover:bg-[var(--dp-surface-2)]"
+              disabled={!selectedRepoId || isConnectingRepo}
               onClick={connectRepo}
               type="button"
             >
-              {isConnectingRepo ? "Connecting..." : connectedGithubIds.has(selectedRepoId) ? "✓ Connected" : "Connect repo"}
+              {isConnectingRepo ? "Connecting..." : "Connect repo"}
             </button>
           </div>
 
