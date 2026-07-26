@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 type CodeSearchResult = {
+  id: string;
   filePath: string;
   startLine: number;
   endLine: number;
   functionName: string | null;
+  content: string;
   similarity: number;
 };
 
@@ -17,6 +19,12 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const [status, setStatus] = useState("Index the codebase, then ask a grounded question");
   const [isSearching, setIsSearching] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+
+  useEffect(() => {
+    setResults([]);
+    setAnswer("");
+    setStatus("Index the codebase, then ask a grounded question");
+  }, [activeRepoId]);
 
   async function searchCode() {
     const trimmedQuery = query.trim();

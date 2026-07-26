@@ -28,9 +28,8 @@ function getColorForIntensity(intensity: number): string {
 export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
   const [hoveredCell, setHoveredCell] = useState<ActivityCell | null>(null);
 
-  // Organize into a 4-day × 24-hour grid (or 7-day if data supports it)
-  const maxDays = Math.max(...data.map((c) => c.day)) + 1;
-  const rows = Math.min(maxDays, 7);
+  // Always show a full 7-day week
+  const rows = 7;
 
   return (
     <div className="glass-card p-5 anim-slide-up anim-delay-2">
