@@ -8,6 +8,7 @@ import { PRTimeline } from "@/components/pr-timeline";
 import { TeamLeaderboard } from "@/components/team-leaderboard";
 import { SmartAlerts } from "@/components/smart-alerts";
 import { CodeSearch } from "@/components/code-search";
+import { CodeExplorer } from "@/components/code-explorer";
 import { RepoConnector } from "@/components/repo-connector";
 import { RepoSwitcher } from "@/components/repo-switcher";
 import { getDashboardAnalytics } from "@/lib/analytics";
@@ -97,7 +98,14 @@ export default async function Home({
 
         <section className="grid gap-6 lg:grid-cols-2">
           <FileChurnBar files={analytics.hotFiles} />
+          <CodeSearch activeRepoId={activeRepoId} />
+        </section>
 
+        <section>
+          <CodeExplorer activeRepoId={activeRepoId} />
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-2">
           <div className="glass-card p-5 anim-slide-up anim-delay-5">
             <div className="flex items-center justify-between">
               <div>
