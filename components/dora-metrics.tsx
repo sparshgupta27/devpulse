@@ -17,9 +17,9 @@ type DORAMetricsProps = {
 
 const ratingColors: Record<string, string> = {
   elite: "#10b981",
-  high: "#06b6d4",
-  medium: "#f59e0b",
-  low: "#f43f5e"
+  high: "#3b82f6",
+  medium: "#d97706",
+  low: "#e11d48"
 };
 
 function GaugeCircle({ percentage, color, delay }: { percentage: number; color: string; delay: number }) {

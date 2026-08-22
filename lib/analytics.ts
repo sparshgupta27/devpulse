@@ -208,10 +208,10 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
 
   const emptyResult: DashboardAnalytics = {
     metrics: [
-      { label: "Open PRs", value: "0", detail: userId ? "Connect a repo to begin" : "Sign in or seed demo data", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#6366f1" },
-      { label: "Median Merge Time", value: "0d", detail: "No merged PRs yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#8b5cf6" },
-      { label: "Hot Files", value: "0", detail: "No file churn yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f59e0b" },
-      { label: "After-hours Commits", value: "0", detail: "No commit data yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#f43f5e" }
+      { label: "Open PRs", value: "0", detail: userId ? "Connect a repo to begin" : "Sign in or seed demo data", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#3b82f6" },
+      { label: "Median Merge Time", value: "0d", detail: "No merged PRs yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#3b82f6" },
+      { label: "Hot Files", value: "0", detail: "No file churn yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#d97706" },
+      { label: "After-hours Commits", value: "0", detail: "No commit data yet", trend: [0, 0, 0, 0, 0], change: 0, accentColor: "#e11d48" }
     ],
     alerts: [{
       message: userId
@@ -479,7 +479,7 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
         detail: `${openPrs.filter((pr) => !pr.firstReviewedAt).length} waiting on review`,
         trend: generateTrend(openPrs.length),
         change: openPrs.length > 2 ? -12 : 8,
-        accentColor: "#6366f1"
+        accentColor: "#3b82f6"
       },
       {
         label: "Median Merge Time",
@@ -487,7 +487,7 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
         detail: `${mergedPrs.length} merged PRs tracked`,
         trend: generateTrend(medianMergeDays ? Math.round(medianMergeDays * 10) : 0),
         change: medianMergeDays && medianMergeDays < 3 ? 15 : -8,
-        accentColor: "#8b5cf6"
+        accentColor: "#3b82f6"
       },
       {
         label: "Hot Files",
@@ -495,7 +495,7 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
         detail: `${hotFiles.length} files changed recently`,
         trend: generateTrend(hotFilesCount),
         change: hotFilesCount > 3 ? -20 : 5,
-        accentColor: "#f59e0b"
+        accentColor: "#d97706"
       },
       {
         label: "After-hours Commits",
@@ -503,7 +503,7 @@ async function computeDashboardAnalytics(userId?: string | null, activeRepoId?: 
         detail: `across ${developerSignals.length} developers`,
         trend: generateTrend(afterHoursCommits),
         change: afterHoursCommits > 5 ? -15 : 10,
-        accentColor: "#f43f5e"
+        accentColor: "#e11d48"
       }
     ],
     alerts,

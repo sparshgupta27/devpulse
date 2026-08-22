@@ -51,29 +51,35 @@ export async function POST(request: Request) {
   });
   const chunkCount = await prisma.codeChunk.count({ where: { repoId } });
   const cacheKey = `qa:${repoId}:${repoIndex?.codeIndexStatus ?? "unknown"}:${chunkCount}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 200)}`;
-  const response = await cachedFetch(cacheKey, async () => {
-    const chunks = await searchChunks(repoId, query, 5);
-    if (!chunks.length) {
-      return { answer: "No indexed code matched that question. Index the codebase first.", sources: [] };
-    }
 
-    const context = chunks
-      .map((chunk, index) => `[${index + 1}] ${chunk.filePath}:${chunk.startLine}-${chunk.endLine}\n\`\`\`${chunk.language}\n${chunk.content}\n\`\`\``)
-      .join("\n\n");
+  try {
+    const response = await cachedFetch(cacheKey, async () => {
+      const chunks = await searchChunks(repoId, query, 5);
+      if (!chunks.length) {
+        return { answer: "No indexed code matched that question. Index the codebase first.", sources: [] };
+      }
 
-    const answer = await answerWithContext(query, context);
+      const context = chunks
+        .map((chunk, index) => `[${index + 1}] ${chunk.filePath}:${chunk.startLine}-${chunk.endLine}\n\`\`\`${chunk.language}\n${chunk.content}\n\`\`\``)
+        .join("\n\n");
 
-    return {
-      answer,
-      sources: chunks.map((chunk) => ({
-        filePath: chunk.filePath,
-        startLine: chunk.startLine,
-        endLine: chunk.endLine,
-        functionName: chunk.functionName,
-        similarity: Math.round(Number(chunk.similarity) * 100)
-      }))
-    };
-  }, 3600);
+      const answer = await answerWithContext(query, context);
 
-  return NextResponse.json(response);
+      return {
+        answer,
+        sources: chunks.map((chunk) => ({
+          filePath: chunk.filePath,
+          startLine: chunk.startLine,
+          endLine: chunk.endLine,
+          functionName: chunk.functionName,
+          similarity: Math.round(Number(chunk.similarity) * 100)
+        }))
+      };
+    }, 3600);
+
+    return NextResponse.json(response);
+  } catch (error) {
+    console.error("Codebase Q&A failed:", error);
+    return NextResponse.json({ error: "The Groq API rejected the request - check GROQ_API_KEY in .env." }, { status: 502 });
+  }
 }

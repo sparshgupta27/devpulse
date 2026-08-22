@@ -84,7 +84,7 @@ export function MetricCard({ label, value, detail, trend, change, accentColor, i
 
   const changeIcon = change > 0 ? "↑" : change < 0 ? "↓" : "→";
   const changeColorClass =
-    change > 0 ? "text-[#10b981]" : change < 0 ? "text-[#f43f5e]" : "text-[var(--dp-text-3)]";
+    change > 0 ? "text-[#10b981]" : change < 0 ? "text-[#e11d48]" : "text-[var(--dp-text-3)]";
 
   return (
     <article

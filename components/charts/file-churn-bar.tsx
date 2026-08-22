@@ -10,7 +10,7 @@ type FileChurnBarProps = {
   files: HotFile[];
 };
 
-const barColors = ["#6366f1", "#8b5cf6", "#06b6d4", "#10b981", "#f59e0b"];
+const barColors = ["#3b82f6", "#64748b", "#2563eb", "#94a3b8", "#1d4ed8"];
 
 export function FileChurnBar({ files }: FileChurnBarProps) {
   const maxChanges = Math.max(...files.map((f) => f.changes), 1);
@@ -43,7 +43,7 @@ export function FileChurnBar({ files }: FileChurnBarProps) {
             <div key={file.path} className="group">
               <div className="mb-1 flex items-center justify-between">
                 <p
-                  className="truncate text-xs font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-indigo)]"
+                  className="truncate text-xs font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-accent)]"
                   style={{ fontFamily: "var(--font-mono), monospace", maxWidth: "65%" }}
                   title={file.path}
                 >

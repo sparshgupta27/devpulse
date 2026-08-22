@@ -8,6 +8,7 @@ import { PRTimeline } from "@/components/pr-timeline";
 import { TeamLeaderboard } from "@/components/team-leaderboard";
 import { SmartAlerts } from "@/components/smart-alerts";
 import { CodeSearch } from "@/components/code-search";
+import { CodebaseGraph } from "@/components/codebase-graph";
 import { RepoConnector } from "@/components/repo-connector";
 import { RepoSwitcher } from "@/components/repo-switcher";
 import { getDashboardAnalytics } from "@/lib/analytics";
@@ -36,7 +37,7 @@ export default async function Home({
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--dp-indigo)] to-[var(--dp-violet)]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dp-accent)]">
               <svg
                 className="h-5 w-5 text-white"
                 fill="none"
@@ -109,7 +110,7 @@ export default async function Home({
             <div className="mt-4 flex flex-col gap-3">
               {analytics.developerSignals.length > 0 ? (
                 analytics.developerSignals.map((signal, idx) => {
-                  const riskColors = { low: "#10b981", medium: "#f59e0b", high: "#f43f5e" };
+                  const riskColors = { low: "#10b981", medium: "#d97706", high: "#e11d48" };
                   const color = riskColors[signal.risk];
 
                   return (
@@ -152,6 +153,8 @@ export default async function Home({
         </section>
 
         <CodeSearch activeRepoId={activeRepoId} />
+
+        <CodebaseGraph activeRepoId={activeRepoId} />
 
         <div id="github-connection">
           <RepoConnector />

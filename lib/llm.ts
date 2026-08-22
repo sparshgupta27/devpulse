@@ -8,7 +8,7 @@ function getGroqClient() {
 
 export async function answerWithContext(query: string, context: string) {
   const response = await getGroqClient().chat.completions.create({
-    model: process.env.GROQ_MODEL ?? "llama-3.1-8b-instant",
+    model: process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
     messages: [
       {
         role: "system",

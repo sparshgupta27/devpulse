@@ -33,12 +33,12 @@ Create a GitHub OAuth App and use these local values:
 Then add the app credentials to `.env`:
 
 ```bash
-GITHUB_CLIENT_ID="your-client-id"
-GITHUB_CLIENT_SECRET="your-client-secret"
-NEXTAUTH_SECRET="replace-with-a-long-random-string"
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+NEXTAUTH_SECRET=""
 NEXTAUTH_URL="http://localhost:3000"
-GITHUB_WEBHOOK_SECRET="replace-with-a-random-secret"
-GROQ_API_KEY="your-groq-api-key"
+GITHUB_WEBHOOK_SECRET=""
+GROQ_API_KEY=""
 ```
 
 ## RAG Codebase Q&A

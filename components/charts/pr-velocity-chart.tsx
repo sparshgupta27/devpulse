@@ -50,11 +50,11 @@ export function PRVelocityChart({ data }: PRVelocityChartProps) {
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-[#6366f1]" />
+            <div className="h-2 w-2 rounded-full bg-[#3b82f6]" />
             <span className="text-[10px] text-[var(--dp-text-3)]">Merged</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-[#06b6d4]" />
+            <div className="h-2 w-2 rounded-full bg-[#94a3b8]" />
             <span className="text-[10px] text-[var(--dp-text-3)]">Opened</span>
           </div>
         </div>
@@ -65,12 +65,12 @@ export function PRVelocityChart({ data }: PRVelocityChartProps) {
           <AreaChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="gradMerged" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="gradOpened" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.2} />
-                <stop offset="100%" stopColor="#06b6d4" stopOpacity={0} />
+                <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.2} />
+                <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.08)" vertical={false} />
@@ -86,7 +86,7 @@ export function PRVelocityChart({ data }: PRVelocityChartProps) {
               dataKey="merged"
               fill="url(#gradMerged)"
               name="Merged"
-              stroke="#6366f1"
+              stroke="#3b82f6"
               strokeWidth={2}
               type="monotone"
             />
@@ -94,7 +94,7 @@ export function PRVelocityChart({ data }: PRVelocityChartProps) {
               dataKey="opened"
               fill="url(#gradOpened)"
               name="Opened"
-              stroke="#06b6d4"
+              stroke="#94a3b8"
               strokeWidth={2}
               type="monotone"
             />

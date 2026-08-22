@@ -14,9 +14,8 @@ const config: Config = {
           text: "var(--dp-text)",
           "text-2": "var(--dp-text-2)",
           "text-3": "var(--dp-text-3)",
-          indigo: "var(--dp-indigo)",
-          violet: "var(--dp-violet)",
-          cyan: "var(--dp-cyan)",
+          accent: "var(--dp-accent)",
+          "accent-2": "var(--dp-accent-2)",
           emerald: "var(--dp-emerald)",
           amber: "var(--dp-amber)",
           rose: "var(--dp-rose)"

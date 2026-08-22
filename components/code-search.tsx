@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 type CodeSearchResult = {
   id: string;
@@ -19,12 +19,93 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const [status, setStatus] = useState("Index the codebase, then ask a grounded question");
   const [isSearching, setIsSearching] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+  const pollRef = useRef<number | null>(null);
+
+  function stopPolling() {
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }
 
   useEffect(() => {
     setResults([]);
     setAnswer("");
-    setStatus("Index the codebase, then ask a grounded question");
+    stopPolling();
+
+    if (!activeRepoId) {
+      setStatus("Select a repository to auto-index it, then ask a grounded question");
+      return;
+    }
+
+    let cancelled = false;
+    setStatus("Checking codebase index...");
+
+    (async () => {
+      try {
+        const response = await fetch(`/api/codebase/index?repoId=${activeRepoId}`, { cache: "no-store" });
+        if (!response.ok || cancelled) return;
+        const data = (await response.json()) as { status: string; chunks: number };
+        if (cancelled) return;
+
+        if (data.status === "complete") {
+          setStatus(`Indexed ${data.chunks} code chunks`);
+        } else if (data.status === "in_progress") {
+          setIsIndexing(true);
+          setStatus(`Indexing codebase... ${data.chunks} chunks ready`);
+          pollIndexStatus(activeRepoId);
+        } else {
+          startIndexing(activeRepoId);
+        }
+      } catch {
+        if (!cancelled) setStatus("Could not check codebase index status");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      stopPolling();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRepoId]);
+
+  function pollIndexStatus(repoId: string) {
+    stopPolling();
+    pollRef.current = window.setInterval(async () => {
+      try {
+        const statusResponse = await fetch(`/api/codebase/index?repoId=${repoId}`, { cache: "no-store" });
+        if (!statusResponse.ok) return;
+        const statusData = (await statusResponse.json()) as { status: string; chunks: number };
+        if (statusData.status === "complete" || statusData.status === "failed") {
+          stopPolling();
+          setIsIndexing(false);
+          setStatus(statusData.status === "complete" ? `Indexed ${statusData.chunks} code chunks` : "Codebase indexing failed");
+        } else {
+          setStatus(`Indexing codebase... ${statusData.chunks} chunks ready`);
+        }
+      } catch {
+        // Transient network/dev-reload hiccup - the next tick will retry.
+      }
+    }, 2000);
+  }
+
+  async function startIndexing(repoId: string) {
+    setIsIndexing(true);
+    setStatus("Starting codebase indexing...");
+    try {
+      const response = await fetch("/api/codebase/index", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repoId })
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Indexing failed");
+      pollIndexStatus(repoId);
+    } catch (error) {
+      setIsIndexing(false);
+      setStatus(error instanceof Error ? error.message : "Indexing failed");
+    }
+  }
 
   async function searchCode() {
     if (!activeRepoId) {
@@ -62,40 +143,13 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
     }
   }
 
-  async function indexCodebase() {
+  function indexCodebase() {
     if (!activeRepoId) {
       setStatus("Please select a specific repository to index.");
       return;
     }
 
-    setIsIndexing(true);
-    setStatus("Starting codebase indexing...");
-    try {
-      const response = await fetch("/api/codebase/index", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoId: activeRepoId ?? undefined })
-      });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Indexing failed");
-
-      const poll = window.setInterval(async () => {
-        const repoParam = activeRepoId ? `?repoId=${activeRepoId}` : "";
-        const statusResponse = await fetch(`/api/codebase/index${repoParam}`, { cache: "no-store" });
-        if (!statusResponse.ok) return;
-        const statusData = (await statusResponse.json()) as { status: string; chunks: number };
-        if (statusData.status === "complete" || statusData.status === "failed") {
-          window.clearInterval(poll);
-          setIsIndexing(false);
-          setStatus(statusData.status === "complete" ? `Indexed ${statusData.chunks} code chunks` : "Codebase indexing failed");
-        } else {
-          setStatus(`Indexing codebase... ${statusData.chunks} chunks ready`);
-        }
-      }, 2000);
-    } catch (error) {
-      setIsIndexing(false);
-      setStatus(error instanceof Error ? error.message : "Indexing failed");
-    }
+    startIndexing(activeRepoId);
   }
 
   return (
@@ -115,7 +169,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         </div>
         <div className="flex flex-col gap-2 md:flex-row">
           <input
-            className="min-h-10 rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-indigo)] focus:outline-none focus:ring-1 focus:ring-[var(--dp-indigo)]"
+            className="min-h-10 rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--dp-accent)]"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -126,7 +180,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             value={query}
           />
           <button
-            className="w-fit rounded-xl bg-[var(--dp-indigo)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-fit rounded-xl bg-[var(--dp-accent)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isSearching}
             onClick={searchCode}
             type="button"
@@ -134,12 +188,12 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             {isSearching ? "Searching..." : "Ask"}
           </button>
           <button
-            className="w-fit rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-4 py-2 text-sm font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-indigo)] hover:text-[var(--dp-indigo)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-fit rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-4 py-2 text-sm font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isIndexing}
             onClick={indexCodebase}
             type="button"
           >
-            {isIndexing ? "Indexing..." : "Index project"}
+            {isIndexing ? "Indexing..." : "Re-index"}
           </button>
         </div>
       </div>
@@ -162,7 +216,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
                 <svg className="h-3.5 w-3.5 shrink-0 text-[var(--dp-text-3)]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <p className="text-xs font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-indigo)]" style={{ fontFamily: "var(--font-mono), monospace" }}>
+                <p className="text-xs font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-accent)]" style={{ fontFamily: "var(--font-mono), monospace" }}>
                   {result.filePath}:{result.startLine}-{result.endLine}
                   {result.functionName ? ` (${result.functionName})` : ""}
                 </p>

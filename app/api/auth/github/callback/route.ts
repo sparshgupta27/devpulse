@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
     setSession(user.id);
 
     return NextResponse.redirect(new URL("/?auth=connected", request.url));
-  } catch {
+  } catch (error) {
+    console.error("GitHub OAuth callback failed:", error);
     return NextResponse.redirect(new URL("/?auth=failed", request.url));
   }
 }

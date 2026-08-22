@@ -12,7 +12,7 @@ type TeamLeaderboardProps = {
   members: TeamMemberStats[];
 };
 
-const avatarColors = ["#6366f1", "#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#f43f5e"];
+const avatarColors = ["#3b82f6", "#64748b", "#2563eb", "#94a3b8", "#1d4ed8", "#475569"];
 
 function getInitials(login: string): string {
   return login.slice(0, 2).toUpperCase();
@@ -66,7 +66,7 @@ export function TeamLeaderboard({ members }: TeamLeaderboardProps) {
               {/* Info */}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between">
-                  <p className="truncate text-sm font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-indigo)]">
+                  <p className="truncate text-sm font-medium text-[var(--dp-text)] transition-colors group-hover:text-[var(--dp-accent)]">
                     {member.login}
                   </p>
                   <div className="flex items-center gap-3 text-[10px] text-[var(--dp-text-3)]">

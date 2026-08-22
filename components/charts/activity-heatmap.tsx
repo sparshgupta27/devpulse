@@ -17,12 +17,12 @@ const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const hourLabels = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
 
 function getColorForIntensity(intensity: number): string {
-  if (intensity <= 0.15) return "rgba(99, 102, 241, 0.06)";
-  if (intensity <= 0.3) return "rgba(99, 102, 241, 0.15)";
-  if (intensity <= 0.5) return "rgba(99, 102, 241, 0.3)";
-  if (intensity <= 0.7) return "rgba(99, 102, 241, 0.5)";
-  if (intensity <= 0.85) return "rgba(99, 102, 241, 0.7)";
-  return "rgba(99, 102, 241, 0.9)";
+  if (intensity <= 0.15) return "rgba(59, 130, 246, 0.06)";
+  if (intensity <= 0.3) return "rgba(59, 130, 246, 0.15)";
+  if (intensity <= 0.5) return "rgba(59, 130, 246, 0.3)";
+  if (intensity <= 0.7) return "rgba(59, 130, 246, 0.5)";
+  if (intensity <= 0.85) return "rgba(59, 130, 246, 0.7)";
+  return "rgba(59, 130, 246, 0.9)";
 }
 
 export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
@@ -72,7 +72,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
                   };
                   return (
                     <div
-                      className="aspect-square rounded-[3px] transition-all duration-200 hover:scale-125 hover:ring-1 hover:ring-[var(--dp-indigo)]"
+                      className="aspect-square rounded-[3px] transition-all duration-200 hover:scale-125 hover:ring-1 hover:ring-[var(--dp-accent)]"
                       key={`${dayIdx}-${hourIdx}`}
                       onMouseEnter={() => setHoveredCell(cell)}
                       onMouseLeave={() => setHoveredCell(null)}
@@ -100,7 +100,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
             <div
               className="h-3 w-3 rounded-[2px]"
               key={opacity}
-              style={{ backgroundColor: `rgba(99, 102, 241, ${opacity})` }}
+              style={{ backgroundColor: `rgba(59, 130, 246, ${opacity})` }}
             />
           ))}
           <span className="text-[10px] text-[var(--dp-text-3)]">More</span>

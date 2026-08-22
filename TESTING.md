@@ -1,0 +1,151 @@
+# DevPulse Pre-Deployment Test Checklist
+
+Run through this before every deploy. Items marked **[auto]** can be run as
+commands; everything else is manual clicking in the browser. Test in both
+light and dark mode (theme toggle, top-right) wherever the UI is involved.
+
+## 0. Build sanity **[auto]**
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+All three must pass clean before anything else is worth testing.
+
+## 1. Environment & config
+
+- [ ] `.env` has real values for `DATABASE_URL`, `REDIS_URL`, `NEXTAUTH_SECRET`,
+      `NEXTAUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
+      `GITHUB_WEBHOOK_SECRET`, `GROQ_API_KEY`
+- [ ] `GROQ_API_KEY` actually authenticates — quick check:
+      `curl -s -o /dev/null -w "%{http_code}\n" https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY"`
+      should return `200`, not `401`
+- [ ] GitHub OAuth App's callback URL matches `NEXTAUTH_URL` exactly
+      (`<NEXTAUTH_URL>/api/auth/github/callback`)
+- [ ] `npm run prisma:generate` succeeds and `npx prisma migrate deploy`
+      applies cleanly against the target database
+- [ ] Postgres has the `vector` extension enabled (`CREATE EXTENSION IF NOT
+      EXISTS vector;`) — required for `CodeChunk.embedding`
+- [ ] `npm run worker` starts without error and logs `GitHub event worker
+      started` — **the app is non-functional for repo data without this
+      running alongside it**
+
+## 2. Auth (GitHub OAuth)
+
+- [ ] "Sign in with GitHub" redirects to GitHub and back to
+      `/?auth=connected`
+- [ ] Signed-in identity (avatar, name, `@login`) renders correctly in the
+      GitHub Connection card
+- [ ] "Sign out" clears the session and reverts the UI to signed-out state
+- [ ] Reloading the page after sign-in keeps the session (cookie persists)
+
+## 3. Repo connection & backfill
+
+- [ ] "Load repos" lists the signed-in user's GitHub repos
+- [ ] "Connect repo" on a real repo: webhook installs (or shows "webhook
+      needs attention" if no public tunnel — expected locally)
+- [ ] Import status counter increases (PRs / file changes) and reaches
+      `complete` without the worker being restarted
+- [ ] Newly connected repo appears in the repo switcher dropdown
+- [ ] Demo data still works: `npm run seed:demo` then confirm the three
+      `demo-team/*` repos show data with no GitHub connection required
+
+## 4. Dashboard analytics (per section, with a repo selected)
+
+- [ ] Metric cards (Open PRs, Median Merge Time, Hot Files, After-hours
+      Commits) show non-zero values and sparkline renders
+- [ ] Team Activity heatmap renders a 7x24 grid, hover tooltip shows commit
+      count
+- [ ] DORA Metrics gauges animate in and show a rating badge
+      (elite/high/medium/low) matching the percentage
+- [ ] PR Velocity chart draws both "Merged" and "Opened" lines with legend
+- [ ] Team Leaderboard lists contributors ranked by commits, avatar initials
+      render
+- [ ] PR Timeline shows recent PRs with correct state badges (Open / Merged
+      / Closed / Stale) and opened/reviewed/merged timestamps
+- [ ] Smart Alerts lists signals and the All/Critical/Warning/Info filter
+      tabs actually filter
+- [ ] Hot Files bar chart lists files by churn, bars scale correctly
+- [ ] Sustainability Signals lists per-developer risk with correct
+      low/medium/high badge color
+- [ ] Switching theme (light ⇄ dark) keeps every section readable — no
+      leftover hardcoded colors that clash with either background
+
+## 5. Repo switcher
+
+- [ ] "All Repositories" shows aggregate data across connected repos
+- [ ] Selecting a specific repo filters every section to that repo only
+- [ ] URL updates to `/?repo=<id>` and is shareable/reloadable
+- [ ] Codebase Q&A and Codebase Structure Graph both show their
+      "select a repo" guard state when on "All Repositories"
+
+## 6. Codebase Q&A
+
+- [ ] Selecting a repo **auto-starts indexing** with no button click (status
+      goes Checking → Indexing → `Indexed N code chunks`)
+- [ ] Switching away and back to an already-indexed repo shows the chunk
+      count immediately, without re-indexing
+- [ ] "Re-index" button forces a fresh index run
+- [ ] "Ask" with a real question returns an answer with cited
+      `file:startLine-endLine` sources and similarity percentages
+- [ ] Asking with < 3 characters shows the validation message, not a crash
+- [ ] If `GROQ_API_KEY` is invalid/missing, "Ask" shows a clean error
+      message (not a raw stack trace or a JSON-parse crash)
+
+## 7. Codebase Structure Graph
+
+- [ ] Selecting a repo **auto-loads** the graph with no button click
+- [ ] Node/edge count in the header looks plausible for the repo size (a
+      near-zero edge count for a repo that uses path aliases like `@/` is a
+      red flag — check `tsconfig.json`/`jsconfig.json` `paths` resolution)
+- [ ] Clicking a node highlights its direct dependencies/dependents and dims
+      everything else; clicking empty canvas clears the selection
+- [ ] Pan, zoom, and the minimap all work
+- [ ] "Reload graph" forces a fresh fetch (bypasses the 30-minute cache)
+- [ ] Large repos: `truncated` flag shows in the status text when the
+      300-file cap is hit
+
+## 8. Webhook (only testable with a public URL — ngrok locally, or the real
+   deployed domain)
+
+- [ ] Pushing a commit to the connected repo triggers a webhook delivery
+      (check GitHub repo Settings → Webhooks → Recent Deliveries for `200`)
+- [ ] New commit shows up in Hot Files / PR Timeline without a manual
+      reconnect
+- [ ] Opening/merging a PR updates PR Velocity and PR Timeline
+
+## 9. Worker / queue **[auto]**
+
+- [ ] Worker log shows jobs completing (`Job <type>-<repoId>-<ts>
+      completed`) with no repeated failures
+- [ ] Killing and restarting the worker mid-job doesn't corrupt state — the
+      job retries (BullMQ: 3 attempts, exponential backoff) rather than
+      silently vanishing
+
+## 10. Error & edge cases
+
+- [ ] Visiting the app fully signed out with no demo data shows sensible
+      empty states everywhere (no crashes, no "undefined")
+- [ ] Disconnecting the network mid-request (e.g. GitHub API fetch) fails
+      gracefully with a status message, not an unhandled exception
+- [ ] Redis unavailable: `cachedFetch` falls back to computing fresh instead
+      of hanging or crashing (check `/api/codebase/search` and
+      `/api/codebase/graph` still respond)
+- [ ] Postgres unavailable: `/api/health/db` reports the failure instead of
+      hanging
+
+## 11. Post-deploy smoke test
+
+Once deployed (Vercel + Azure, or Railway — see `DEPLOYMENT.md`):
+
+- [ ] `<domain>/api/health/db` reports connected
+- [ ] Sign in with GitHub works against the **production** OAuth app
+      (separate callback URL from local dev)
+- [ ] Connect a real repo end-to-end, confirm backfill completes (worker is
+      actually running as its own deployed service, not just locally)
+- [ ] Codebase Q&A indexes and answers a question in production
+- [ ] Codebase Structure Graph loads for a production-connected repo
+- [ ] Webhook delivery succeeds against the production URL (GitHub webhook
+      settings show `200`, not `timeout`/`connection refused`)

@@ -8,4 +8,5 @@ npm-debug.log
 Dockerfile
 README.md
 .env
-.env.local
+.env.*
+!.env.example

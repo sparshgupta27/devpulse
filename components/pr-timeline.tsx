@@ -18,10 +18,10 @@ type PRTimelineProps = {
 };
 
 const stateConfig: Record<string, { color: string; bg: string; icon: string; label: string }> = {
-  open: { color: "#6366f1", bg: "rgba(99,102,241,0.12)", icon: "◉", label: "Open" },
-  merged: { color: "#8b5cf6", bg: "rgba(139,92,246,0.12)", icon: "⊕", label: "Merged" },
+  open: { color: "#3b82f6", bg: "rgba(59,130,246,0.12)", icon: "◉", label: "Open" },
+  merged: { color: "#10b981", bg: "rgba(16,185,129,0.12)", icon: "⊕", label: "Merged" },
   closed: { color: "#64748b", bg: "rgba(100,116,139,0.12)", icon: "⊘", label: "Closed" },
-  stale: { color: "#f59e0b", bg: "rgba(245,158,11,0.12)", icon: "⏳", label: "Stale" }
+  stale: { color: "#d97706", bg: "rgba(217,119,6,0.12)", icon: "⏳", label: "Stale" }
 };
 
 function timeAgo(dateStr: string): string {
@@ -97,7 +97,7 @@ export function PRTimeline({ items }: PRTimelineProps) {
                         <span>{timeAgo(item.openedAt)}</span>
                         <span>·</span>
                         <span className="text-[#10b981]">+{item.additions}</span>
-                        <span className="text-[#f43f5e]">-{item.deletions}</span>
+                        <span className="text-[#e11d48]">-{item.deletions}</span>
                       </div>
                     </div>
                     <span
@@ -114,12 +114,12 @@ export function PRTimeline({ items }: PRTimelineProps) {
                     <div className="h-px flex-1 bg-[var(--dp-border)]" />
                     {item.firstReviewedAt && (
                       <>
-                        <span className="text-[var(--dp-cyan)]">Reviewed</span>
+                        <span className="text-[var(--dp-accent)]">Reviewed</span>
                         <div className="h-px flex-1 bg-[var(--dp-border)]" />
                       </>
                     )}
                     {item.mergedAt ? (
-                      <span className="text-[var(--dp-violet)]">Merged</span>
+                      <span className="text-[var(--dp-emerald)]">Merged</span>
                     ) : item.closedAt ? (
                       <span>Closed</span>
                     ) : (

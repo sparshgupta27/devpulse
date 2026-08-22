@@ -24,7 +24,7 @@ export function ThemeToggle() {
   return (
     <button
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] transition-all duration-300 hover:border-[var(--dp-indigo)] hover:text-[var(--dp-indigo)]"
+      className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] transition-all duration-300 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)]"
       onClick={toggle}
       type="button"
     >

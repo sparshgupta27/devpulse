@@ -210,7 +210,7 @@ export function RepoConnector() {
           </button>
         ) : githubConfig?.configured ? (
           <a
-            className="w-fit rounded-xl bg-[var(--dp-indigo)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90"
+            className="w-fit rounded-xl bg-[var(--dp-accent)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90"
             href="/api/auth/github/start"
           >
             Sign in with GitHub
@@ -236,7 +236,7 @@ export function RepoConnector() {
       {session?.authenticated ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="flex items-center gap-3 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--dp-indigo)] text-sm font-bold text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--dp-accent)] text-sm font-bold text-white">
               {(session.user?.name ?? session.user?.githubLogin ?? "U").charAt(0).toUpperCase()}
             </div>
             <div>
@@ -251,7 +251,7 @@ export function RepoConnector() {
 
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <button
-              className="w-fit rounded-xl bg-[var(--dp-indigo)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-fit rounded-xl bg-[var(--dp-accent)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={isLoadingRepos}
               onClick={loadRepos}
               type="button"

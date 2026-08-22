@@ -13,9 +13,9 @@ type SmartAlertsProps = {
 };
 
 const severityConfig = {
-  critical: { icon: "🔴", label: "Critical", borderColor: "rgba(244,63,94,0.3)" },
-  warning: { icon: "🟡", label: "Warning", borderColor: "rgba(245,158,11,0.3)" },
-  info: { icon: "🟢", label: "Info", borderColor: "rgba(99,102,241,0.3)" }
+  critical: { icon: "🔴", label: "Critical", borderColor: "rgba(225,29,72,0.3)" },
+  warning: { icon: "🟡", label: "Warning", borderColor: "rgba(217,119,6,0.3)" },
+  info: { icon: "🔵", label: "Info", borderColor: "rgba(59,130,246,0.3)" }
 };
 
 const categoryLabels: Record<string, string> = {
@@ -55,7 +55,7 @@ export function SmartAlerts({ alerts }: SmartAlertsProps) {
             <button
               className={`rounded-lg px-2.5 py-1 text-[10px] font-medium transition-all duration-200 ${
                 filter === f
-                  ? "bg-[var(--dp-indigo)] text-white"
+                  ? "bg-[var(--dp-accent)] text-white"
                   : "bg-[var(--dp-surface-2)] text-[var(--dp-text-3)] hover:bg-[var(--dp-surface-3)]"
               }`}
               key={f}
