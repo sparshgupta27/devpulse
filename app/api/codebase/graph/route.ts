@@ -117,6 +117,47 @@ async function loadRemoteAliases(
   return [];
 }
 
+/**
+ * Attaches per-file signals already tracked elsewhere in DevPulse (churn count
+ * and top contributor, from FileChange rows) so the graph can highlight risk
+ * concentration instead of just showing import structure. Demo repos graph a
+ * local filesystem walk of this project's own source, whose paths don't match
+ * the demo FileChange rows' fake paths - those nodes simply get zero signal,
+ * same as a freshly-connected real repo with no history yet.
+ */
+async function enrichWithFileSignals<T extends { nodes: { id: string }[] }>(
+  repoId: string,
+  graph: T
+): Promise<T & { nodes: (T["nodes"][number] & { churn: number; topContributor: string | null })[] }> {
+  const stats = await prisma.fileChange.groupBy({
+    by: ["path", "authorLogin"],
+    where: { repoId },
+    _count: { _all: true }
+  });
+
+  const churnByPath = new Map<string, number>();
+  const topAuthorByPath = new Map<string, { author: string; count: number }>();
+
+  for (const row of stats) {
+    const count = row._count._all;
+    churnByPath.set(row.path, (churnByPath.get(row.path) ?? 0) + count);
+
+    const current = topAuthorByPath.get(row.path);
+    if (!current || count > current.count) {
+      topAuthorByPath.set(row.path, { author: row.authorLogin, count });
+    }
+  }
+
+  return {
+    ...graph,
+    nodes: graph.nodes.map((node) => ({
+      ...node,
+      churn: churnByPath.get(node.id) ?? 0,
+      topContributor: topAuthorByPath.get(node.id)?.author ?? null
+    }))
+  };
+}
+
 async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let cursor = 0;
@@ -147,7 +188,8 @@ export async function GET(request: Request) {
       if (repo.githubId.startsWith("demo-repo-")) {
         const { allPaths, filesWithContent, truncated } = await walkLocalRepo(process.cwd());
         const aliases = await loadLocalAliases(process.cwd());
-        return buildDependencyGraph(allPaths, filesWithContent, truncated, aliases);
+        const localGraph = buildDependencyGraph(allPaths, filesWithContent, truncated, aliases);
+        return enrichWithFileSignals(repo.id, localGraph);
       }
 
       const token = repo.members[0]?.user.githubAccessToken;
@@ -180,8 +222,9 @@ export async function GET(request: Request) {
 
       const filesWithContent = fetched.filter((file): file is { path: string; content: string } => file !== null);
       const aliases = await loadRemoteAliases(repo.owner, repo.name, token, allPaths);
+      const remoteGraph = buildDependencyGraph(allPaths, filesWithContent, truncated, aliases);
 
-      return buildDependencyGraph(allPaths, filesWithContent, truncated, aliases);
+      return enrichWithFileSignals(repo.id, remoteGraph);
     },
     1800
   );

@@ -36,7 +36,7 @@ export function SmartAlerts({ alerts }: SmartAlertsProps) {
   const infoCount = alerts.filter((a) => a.severity === "info").length;
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-5">
+    <div className="surface-card p-5 anim-slide-up anim-delay-5">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">Smart Alerts</h2>

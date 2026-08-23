@@ -17,7 +17,7 @@ export function FileChurnBar({ files }: FileChurnBarProps) {
 
   if (files.length === 0) {
     return (
-      <div className="glass-card p-5 anim-slide-up anim-delay-4">
+      <div className="surface-card p-5 anim-slide-up anim-delay-4">
         <h2 className="section-title">Hot Files</h2>
         <p className="section-subtitle">No file churn collected yet</p>
       </div>
@@ -25,7 +25,7 @@ export function FileChurnBar({ files }: FileChurnBarProps) {
   }
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-4">
+    <div className="surface-card p-5 anim-slide-up anim-delay-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">Hot Files</h2>

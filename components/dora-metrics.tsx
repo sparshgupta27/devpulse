@@ -63,7 +63,7 @@ function GaugeCircle({ percentage, color, delay }: { percentage: number; color: 
 export function DORAMetrics({ metrics }: DORAMetricsProps) {
   if (metrics.length === 0) {
     return (
-      <div className="glass-card p-5 anim-slide-up anim-delay-3">
+      <div className="surface-card p-5 anim-slide-up anim-delay-3">
         <h2 className="section-title">DORA Metrics</h2>
         <p className="section-subtitle">Connect a repo to see DORA performance</p>
       </div>
@@ -71,7 +71,7 @@ export function DORAMetrics({ metrics }: DORAMetricsProps) {
   }
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-3">
+    <div className="surface-card p-5 anim-slide-up anim-delay-3">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">DORA Metrics</h2>

@@ -88,7 +88,7 @@ export function MetricCard({ label, value, detail, trend, change, accentColor, i
 
   return (
     <article
-      className={`glass-card relative overflow-hidden p-5 anim-slide-up anim-delay-${index + 1}`}
+      className={`surface-card relative overflow-hidden p-5 anim-slide-up anim-delay-${index + 1}`}
       style={{ "--glow-color": accentColor } as React.CSSProperties}
     >
       <div className="absolute inset-0 rounded-[var(--dp-radius)] opacity-0 transition-opacity duration-300 hover:opacity-100"

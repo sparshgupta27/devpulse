@@ -23,7 +23,7 @@ export function TeamLeaderboard({ members }: TeamLeaderboardProps) {
 
   if (members.length === 0) {
     return (
-      <div className="glass-card p-5 anim-slide-up anim-delay-5">
+      <div className="surface-card p-5 anim-slide-up anim-delay-5">
         <h2 className="section-title">Team Leaderboard</h2>
         <p className="section-subtitle">No contributor data yet</p>
       </div>
@@ -31,7 +31,7 @@ export function TeamLeaderboard({ members }: TeamLeaderboardProps) {
   }
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-5">
+    <div className="surface-card p-5 anim-slide-up anim-delay-5">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">Team Leaderboard</h2>

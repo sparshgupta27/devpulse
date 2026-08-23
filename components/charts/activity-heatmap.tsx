@@ -32,7 +32,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
   const rows = 7;
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-2">
+    <div className="surface-card p-5 anim-slide-up anim-delay-2">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">Team Activity</h2>

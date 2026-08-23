@@ -29,27 +29,21 @@ export default async function Home({
       {/* Top Nav */}
       <nav
         className="sticky top-0 z-50 border-b border-[var(--dp-border)]"
-        style={{
-          backdropFilter: "blur(16px) saturate(180%)",
-          WebkitBackdropFilter: "blur(16px) saturate(180%)",
-          backgroundColor: "color-mix(in srgb, var(--dp-bg) 85%, transparent)"
-        }}
+        style={{ backgroundColor: "var(--dp-bg)" }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--dp-accent)]">
-              <svg
-                className="h-5 w-5 text-white"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.5}
-                viewBox="0 0 24 24"
-              >
-                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-              </svg>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <svg
+              className="h-6 w-6 shrink-0 text-[var(--dp-accent)]"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              viewBox="0 0 24 24"
+            >
+              <path d="M2 12h4l2 8 4-16 3 12 2-4h5" />
+            </svg>
 
             <div>
               <h1 className="text-base font-bold tracking-tight text-[var(--dp-text)]">DevPulse</h1>
@@ -99,7 +93,7 @@ export default async function Home({
         <section className="grid gap-6 lg:grid-cols-2">
           <FileChurnBar files={analytics.hotFiles} />
 
-          <div className="glass-card p-5 anim-slide-up anim-delay-5">
+          <div className="surface-card p-5 anim-slide-up anim-delay-5">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="section-title">Sustainability Signals</h2>

@@ -10,6 +10,39 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: devpulse
+          POSTGRES_USER: devpulse
+          POSTGRES_PASSWORD: devpulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devpulse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: "postgresql://devpulse:devpulse@localhost:5432/devpulse?schema=public"
+      REDIS_URL: "redis://localhost:6379"
+      NEXTAUTH_SECRET: "ci"
+      NEXTAUTH_URL: "http://localhost:3000"
+      GITHUB_CLIENT_ID: "placeholder"
+      GITHUB_CLIENT_SECRET: "ci"
+      GITHUB_WEBHOOK_SECRET: "ci"
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -30,13 +63,17 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
+      - name: Unit tests
+        run: npm test
+
       - name: Build
         run: npm run build
+
+      - name: Integration tests
+        run: npm run test:integration
         env:
-          DATABASE_URL: "postgresql://postgres@localhost:5432/devpulse"
-          NEXTAUTH_SECRET: "ci"
-          NEXTAUTH_URL: "http://localhost:3000"
-          GITHUB_CLIENT_ID: "placeholder"
-          GITHUB_CLIENT_SECRET: "ci"
-          REDIS_URL: "redis://localhost:6379"
-          GITHUB_WEBHOOK_SECRET: "ci"
+          TEST_DATABASE_URL: "postgresql://devpulse:devpulse@localhost:5432/devpulse?schema=public"
+          TEST_REDIS_URL: "redis://localhost:6379"

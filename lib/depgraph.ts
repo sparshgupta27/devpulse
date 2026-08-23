@@ -8,6 +8,7 @@ export type DepGraphNode = {
 export type DepGraphEdge = {
   source: string;
   target: string;
+  circular: boolean;
 };
 
 export type DepGraph = {
@@ -146,6 +147,84 @@ function resolveSpecifier(
  * (cheap - used only for resolving relative imports to real paths); `filesWithContent`
  * is the subset actually fetched and parsed for import statements.
  */
+/**
+ * Tarjan's SCC algorithm. Two files are in the same strongly-connected
+ * component iff each can reach the other by following imports - i.e. iff
+ * they sit on a shared import cycle. Marking every edge whose endpoints
+ * share a (size > 1) component correctly flags ALL edges participating in
+ * ANY cycle, not just the single "closing" edge a naive DFS back-edge check
+ * would catch.
+ */
+function findStronglyConnectedComponents(nodeIds: string[], adjacency: Map<string, string[]>): Map<string, number> {
+  let counter = 0;
+  const indices = new Map<string, number>();
+  const lowlink = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const componentOf = new Map<string, number>();
+  let componentCount = 0;
+
+  function strongConnect(v: string) {
+    indices.set(v, counter);
+    lowlink.set(v, counter);
+    counter += 1;
+    stack.push(v);
+    onStack.add(v);
+
+    for (const w of adjacency.get(v) ?? []) {
+      if (!indices.has(w)) {
+        strongConnect(w);
+        lowlink.set(v, Math.min(lowlink.get(v)!, lowlink.get(w)!));
+      } else if (onStack.has(w)) {
+        lowlink.set(v, Math.min(lowlink.get(v)!, indices.get(w)!));
+      }
+    }
+
+    if (lowlink.get(v) === indices.get(v)) {
+      const component = componentCount++;
+      let w: string;
+      do {
+        w = stack.pop()!;
+        onStack.delete(w);
+        componentOf.set(w, component);
+      } while (w !== v);
+    }
+  }
+
+  for (const id of nodeIds) {
+    if (!indices.has(id)) strongConnect(id);
+  }
+
+  return componentOf;
+}
+
+function findCircularEdgeKeys(nodeIds: string[], edges: { source: string; target: string }[]): Set<string> {
+  const adjacency = new Map<string, string[]>();
+  for (const id of nodeIds) adjacency.set(id, []);
+  for (const edge of edges) adjacency.get(edge.source)?.push(edge.target);
+
+  const componentOf = findStronglyConnectedComponents(nodeIds, adjacency);
+  const componentSize = new Map<number, number>();
+  for (const component of componentOf.values()) {
+    componentSize.set(component, (componentSize.get(component) ?? 0) + 1);
+  }
+
+  const circular = new Set<string>();
+  for (const edge of edges) {
+    const sourceComponent = componentOf.get(edge.source);
+    const targetComponent = componentOf.get(edge.target);
+    if (
+      sourceComponent !== undefined &&
+      sourceComponent === targetComponent &&
+      (componentSize.get(sourceComponent) ?? 0) > 1
+    ) {
+      circular.add(`${edge.source}=>${edge.target}`);
+    }
+  }
+
+  return circular;
+}
+
 export function buildDependencyGraph(
   allPaths: string[],
   filesWithContent: { path: string; content: string }[],
@@ -155,7 +234,7 @@ export function buildDependencyGraph(
   const knownPaths = new Set(allPaths);
   const nodeIds = new Set<string>();
   const edgeKeys = new Set<string>();
-  const edges: DepGraphEdge[] = [];
+  const rawEdges: { source: string; target: string }[] = [];
 
   for (const file of filesWithContent) {
     if (!parseableExtensions.has(extensionOf(file.path))) continue;
@@ -169,12 +248,19 @@ export function buildDependencyGraph(
       const key = `${file.path}=>${resolved}`;
       if (!edgeKeys.has(key)) {
         edgeKeys.add(key);
-        edges.push({ source: file.path, target: resolved });
+        rawEdges.push({ source: file.path, target: resolved });
       }
     }
   }
 
-  const nodes: DepGraphNode[] = Array.from(nodeIds).map((id) => ({
+  const nodeIdList = Array.from(nodeIds);
+  const circularKeys = findCircularEdgeKeys(nodeIdList, rawEdges);
+  const edges: DepGraphEdge[] = rawEdges.map((edge) => ({
+    ...edge,
+    circular: circularKeys.has(`${edge.source}=>${edge.target}`)
+  }));
+
+  const nodes: DepGraphNode[] = nodeIdList.map((id) => ({
     id,
     label: id.slice(id.lastIndexOf("/") + 1),
     folder: topFolder(id),
@@ -182,4 +268,71 @@ export function buildDependencyGraph(
   }));
 
   return { nodes, edges, truncated };
+}
+
+export type ClusteredNode<T extends { id: string; folder: string }> =
+  | { kind: "folder"; id: string; fileCount: number }
+  | { kind: "file"; id: string; folder: string; file: T };
+
+export type ClusteredEdge = { source: string; target: string; circular: boolean; weight: number };
+
+/**
+ * Collapses a file-level graph down to one node per folder, except folders in
+ * `expandedFolders`, whose individual files are shown instead. Edges are
+ * re-targeted to whichever granularity each endpoint is currently shown at
+ * and merged (summing weight, OR-ing circular) when that collapses multiple
+ * underlying edges onto the same visible pair.
+ */
+export function aggregateByFolder<T extends { id: string; folder: string }>(
+  nodes: T[],
+  edges: DepGraphEdge[],
+  expandedFolders: ReadonlySet<string>
+): { nodes: ClusteredNode<T>[]; edges: ClusteredEdge[] } {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const folderFileCount = new Map<string, number>();
+  for (const node of nodes) {
+    folderFileCount.set(node.folder, (folderFileCount.get(node.folder) ?? 0) + 1);
+  }
+
+  function visibleId(node: T): string {
+    return expandedFolders.has(node.folder) ? node.id : node.folder;
+  }
+
+  const clusteredNodes: ClusteredNode<T>[] = [];
+  const addedFolders = new Set<string>();
+
+  for (const node of nodes) {
+    if (expandedFolders.has(node.folder)) {
+      clusteredNodes.push({ kind: "file", id: node.id, folder: node.folder, file: node });
+    } else if (!addedFolders.has(node.folder)) {
+      addedFolders.add(node.folder);
+      clusteredNodes.push({
+        kind: "folder",
+        id: node.folder,
+        fileCount: folderFileCount.get(node.folder) ?? 0
+      });
+    }
+  }
+
+  const merged = new Map<string, ClusteredEdge>();
+  for (const edge of edges) {
+    const sourceNode = nodeById.get(edge.source);
+    const targetNode = nodeById.get(edge.target);
+    if (!sourceNode || !targetNode) continue;
+
+    const source = visibleId(sourceNode);
+    const target = visibleId(targetNode);
+    if (source === target) continue;
+
+    const key = `${source}=>${target}`;
+    const existing = merged.get(key);
+    if (existing) {
+      existing.weight += 1;
+      existing.circular = existing.circular || edge.circular;
+    } else {
+      merged.set(key, { source, target, circular: edge.circular, weight: 1 });
+    }
+  }
+
+  return { nodes: clusteredNodes, edges: Array.from(merged.values()) };
 }

@@ -47,7 +47,7 @@ function getEffectiveState(item: PRTimelineItem): string {
 export function PRTimeline({ items }: PRTimelineProps) {
   if (items.length === 0) {
     return (
-      <div className="glass-card p-5 anim-slide-up anim-delay-4">
+      <div className="surface-card p-5 anim-slide-up anim-delay-4">
         <h2 className="section-title">PR Timeline</h2>
         <p className="section-subtitle">No pull requests tracked yet</p>
       </div>
@@ -55,7 +55,7 @@ export function PRTimeline({ items }: PRTimelineProps) {
   }
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-4">
+    <div className="surface-card p-5 anim-slide-up anim-delay-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">PR Timeline</h2>

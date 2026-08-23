@@ -185,7 +185,7 @@ export function RepoConnector() {
   }
 
   return (
-    <section className="glass-card p-5 anim-slide-up">
+    <section className="surface-card p-5 anim-slide-up">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           {/* GitHub icon */}

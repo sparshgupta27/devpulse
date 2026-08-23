@@ -14,7 +14,8 @@ function redisConnection() {
     port: Number(url.port || 6379),
     password: url.password || undefined,
     db: url.pathname.length > 1 ? Number(url.pathname.slice(1)) : undefined,
-    maxRetriesPerRequest: null as null
+    maxRetriesPerRequest: null as null,
+    ...(url.protocol === "rediss:" ? { tls: {} } : {})
   };
 }
 
@@ -28,10 +29,32 @@ export const githubQueue = new Queue<GitHubJobData>("github-events", {
   }
 });
 
+async function triggerWorkerDispatch() {
+  const token = process.env.GH_WORKFLOW_DISPATCH_TOKEN;
+  const repo = process.env.GH_WORKFLOW_DISPATCH_REPO;
+  if (!token || !repo) return;
+
+  try {
+    await fetch(`https://api.github.com/repos/${repo}/actions/workflows/worker.yml/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      },
+      body: JSON.stringify({ ref: process.env.GH_WORKFLOW_DISPATCH_REF || "master" })
+    });
+  } catch {
+    // Best effort — the scheduled fallback run in worker.yml will pick this job up eventually.
+  }
+}
+
 export async function enqueueGitHubEvent(data: GitHubJobData) {
-  return githubQueue.add(data.type, data, {
+  const job = await githubQueue.add(data.type, data, {
     jobId: `${data.type}-${data.repoId}-${Date.now()}`
   });
+  await triggerWorkerDispatch();
+  return job;
 }
 
 export function getRedisConnection() {

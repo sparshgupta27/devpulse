@@ -4,15 +4,53 @@ Run through this before every deploy. Items marked **[auto]** can be run as
 commands; everything else is manual clicking in the browser. Test in both
 light and dark mode (theme toggle, top-right) wherever the UI is involved.
 
-## 0. Build sanity **[auto]**
+## 0. Build sanity & automated tests **[auto]**
 
 ```bash
 npm run typecheck
 npm run lint
+npm test              # unit tests (tests/unit) - no external services needed
 npm run build
+npm run test:integration   # requires a disposable Postgres+Redis, see below
 ```
 
-All three must pass clean before anything else is worth testing.
+`npm run test:all` runs unit + integration together. CI (`.github/workflows/ci.yml`)
+runs this exact sequence against real Postgres/Redis service containers on every
+push and PR - a red CI run means don't deploy.
+
+**Unit tests** (`tests/unit/`) cover pure logic with no I/O or mocked I/O:
+the codebase dependency graph parser/resolver (`lib/depgraph.ts` - including
+regression tests for the tsconfig `@/*` alias-resolution bug and the
+comment-stripper-corrupting-JSON bug found this session), webhook signature
+verification, session cookie signing, the repo file chunker (against real
+temp-directory fixtures), the Redis `cachedFetch` wrapper (hit/miss/failure
+paths), and the Groq LLM integration (mocked SDK).
+
+**Integration tests** (`tests/integration/`) boot the actual production build
+(`next start`) against a disposable test database and drive it over real HTTP
+- this is the only way to exercise `next/headers` session handling correctly,
+since importing route handlers directly outside of Next's request context
+doesn't work. To run them locally, stand up a throwaway Postgres+pgvector and
+Redis first:
+
+```bash
+docker run -d --name devpulse-test-pg -e POSTGRES_DB=devpulse_test \
+  -e POSTGRES_USER=devpulse -e POSTGRES_PASSWORD=devpulse \
+  -p 55434:5432 pgvector/pgvector:pg16
+docker run -d --name devpulse-test-redis -p 6381:6379 redis:7-alpine
+
+npx prisma migrate deploy \
+  --schema prisma/schema.prisma
+# (with DATABASE_URL pointed at the container above, e.g. via a one-off env var:
+#  DATABASE_URL="postgresql://devpulse:devpulse@127.0.0.1:55434/devpulse_test?schema=public" npx prisma migrate deploy)
+
+npm run test:integration
+```
+
+The test file defaults to exactly those ports (`TEST_DATABASE_URL`/`TEST_REDIS_URL`
+env vars override them). Tear the containers down with
+`docker rm -f devpulse-test-pg devpulse-test-redis` when done - they're
+disposable, not part of your regular dev stack.
 
 ## 1. Environment & config
 

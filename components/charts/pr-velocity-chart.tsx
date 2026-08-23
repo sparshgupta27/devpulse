@@ -35,14 +35,14 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 export function PRVelocityChart({ data }: PRVelocityChartProps) {
   if (data.length === 0) {
     return (
-      <div className="glass-card flex h-72 items-center justify-center p-5 anim-slide-up anim-delay-3">
+      <div className="surface-card flex h-72 items-center justify-center p-5 anim-slide-up anim-delay-3">
         <p className="text-sm text-[var(--dp-text-3)]">No PR velocity data yet</p>
       </div>
     );
   }
 
   return (
-    <div className="glass-card p-5 anim-slide-up anim-delay-3">
+    <div className="surface-card p-5 anim-slide-up anim-delay-3">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="section-title">PR Velocity</h2>
