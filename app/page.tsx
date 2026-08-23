@@ -60,6 +60,10 @@ export default async function Home({
 
       {/* Dashboard Content */}
       <section className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-6">
+        <div id="github-connection">
+          <RepoConnector />
+        </div>
+
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {analytics.metrics.map((metric, idx) => (
             <MetricCard
@@ -149,10 +153,6 @@ export default async function Home({
         <CodeSearch activeRepoId={activeRepoId} />
 
         <CodebaseGraph activeRepoId={activeRepoId} />
-
-        <div id="github-connection">
-          <RepoConnector />
-        </div>
 
         <footer className="border-t border-[var(--dp-border)] pb-6 pt-4 text-center">
           <p className="text-xs text-[var(--dp-text-3)]">

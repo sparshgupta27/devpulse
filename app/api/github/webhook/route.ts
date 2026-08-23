@@ -59,6 +59,12 @@ export async function POST(request: NextRequest) {
       payload
     });
 
+    // Keep the Code Q&A index fresh: a repo that has already been indexed once
+    // should pick up new commits instead of silently answering from a stale snapshot.
+    if (event === "push" && repo.codeIndexStatus === "complete") {
+      await enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id });
+    }
+
     return NextResponse.json({ status: "queued", event, repoId: repo.id });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Ingestion failed";

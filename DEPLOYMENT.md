@@ -41,6 +41,7 @@ GITHUB_CLIENT_ID=<github oauth client id>
 GITHUB_CLIENT_SECRET=<github oauth client secret>
 GITHUB_WEBHOOK_SECRET=<random long secret>
 GROQ_API_KEY=<groq api key>
+GEMINI_API_KEY=<gemini api key, optional>
 ```
 
 8. Set these variables on the web service:
@@ -147,6 +148,7 @@ GitHub → **Create Database** → Regional → copy the `rediss://` connection 
   | `GH_OAUTH_CLIENT_SECRET` | your GitHub OAuth app's client secret |
   | `GH_WEBHOOK_SECRET` | any long random string, reused below |
   | `GROQ_API_KEY` | your Groq API key |
+  | `GEMINI_API_KEY` | your Gemini API key (optional — enables real Code Q&A embeddings) |
 
   (Names avoid the `GITHUB_` prefix because GitHub reserves it — the workflow file maps
   these to the correctly-named env vars the app actually expects.)
@@ -177,6 +179,7 @@ GITHUB_CLIENT_ID=<same as GH_OAUTH_CLIENT_ID above>
 GITHUB_CLIENT_SECRET=<same as GH_OAUTH_CLIENT_SECRET above>
 GITHUB_WEBHOOK_SECRET=<same as GH_WEBHOOK_SECRET above>
 GROQ_API_KEY=<your groq api key>
+GEMINI_API_KEY=<your gemini api key, optional>
 GH_WORKFLOW_DISPATCH_TOKEN=<the fine-grained token from step 3>
 GH_WORKFLOW_DISPATCH_REPO=<your-github-username>/devpulse
 GH_WORKFLOW_DISPATCH_REF=master
@@ -278,7 +281,8 @@ az containerapp create \
     GITHUB_CLIENT_ID="<github oauth client id>" \
     GITHUB_CLIENT_SECRET="<github oauth client secret>" \
     GITHUB_WEBHOOK_SECRET="<random long secret>" \
-    GROQ_API_KEY="<groq api key>"
+    GROQ_API_KEY="<groq api key>" \
+    GEMINI_API_KEY="<gemini api key, optional>"
 ```
 
 Note the two connection strings printed above (`DATABASE_URL`, `REDIS_URL`) — Vercel needs the same values.
@@ -296,6 +300,7 @@ vercel env add GITHUB_CLIENT_ID production
 vercel env add GITHUB_CLIENT_SECRET production
 vercel env add GITHUB_WEBHOOK_SECRET production
 vercel env add GROQ_API_KEY production
+vercel env add GEMINI_API_KEY production   # optional
 vercel --prod
 ```
 
@@ -428,6 +433,7 @@ Portal → **Create a resource** → search **Container Apps** → Create.
   | `GITHUB_CLIENT_SECRET` | your GitHub OAuth app's client secret |
   | `GITHUB_WEBHOOK_SECRET` | any long random string, reused below |
   | `GROQ_API_KEY` | your Groq API key |
+  | `GEMINI_API_KEY` | your Gemini API key (optional — enables real Code Q&A embeddings) |
 
 - Go to **Application → Scale** and set **Min replicas: 1, Max replicas: 1** — this is a
   single always-on worker, not something that should scale to zero or fan out.
@@ -449,6 +455,7 @@ GITHUB_CLIENT_ID=<same as the worker's>
 GITHUB_CLIENT_SECRET=<same as the worker's>
 GITHUB_WEBHOOK_SECRET=<same as the worker's>
 GROQ_API_KEY=<your groq api key>
+GEMINI_API_KEY=<your gemini api key, optional>
 ```
 
 `NEXTAUTH_URL` is awkward the first time since you don't know the domain until after the

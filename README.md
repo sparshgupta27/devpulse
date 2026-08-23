@@ -2,6 +2,8 @@
 
 DevPulse is a dashboard for software teams that turns GitHub activity into signals about team flow, code health, and sustainable work patterns.
 
+**Live demo:** [devpulse-tan-two.vercel.app](https://devpulse-tan-two.vercel.app)
+
 ## Day 1 Setup
 
 This repository starts with a Next.js + TypeScript application, Prisma data model, local Postgres and Redis services, and CI checks.
@@ -39,13 +41,14 @@ NEXTAUTH_SECRET=""
 NEXTAUTH_URL="http://localhost:3000"
 GITHUB_WEBHOOK_SECRET=""
 GROQ_API_KEY=""
+GEMINI_API_KEY=""
 ```
 
 ## RAG Codebase Q&A
 
 The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Groq answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
 
-After adding `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses local feature-hashed embeddings and Groq for answers, then caches responses in Redis.
+After adding `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse embeds chunks with the Gemini embeddings API (`GEMINI_API_KEY`) for real semantic retrieval, or falls back to local feature-hashed embeddings if that key isn't set, and answers with Groq, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
 
 ## GitHub Webhook Setup
 

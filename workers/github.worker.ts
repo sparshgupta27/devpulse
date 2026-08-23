@@ -71,14 +71,23 @@ async function main() {
           if (!repoData) throw new Error(`Repo ${job.data.repoId} not found`);
 
           const token = repoData.members[0]?.user.githubAccessToken;
-          
+          const isDemoRepo = repoData.githubId.startsWith("demo-repo-");
+
           let chunks;
-          if (token && !repoData.githubId.startsWith("demo-repo-")) {
-            const { chunkGitHubRepository } = await import("../lib/chunker");
-            chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
-          } else {
+          if (isDemoRepo) {
+            // Demo repos aren't real GitHub repos, so there's nothing to fetch —
+            // index DevPulse's own source as sample content for the Q&A demo.
             const { chunkRepository } = await import("../lib/chunker");
             chunks = await chunkRepository(process.cwd());
+          } else {
+            if (!token) {
+              throw new Error(
+                `No GitHub access token available for ${repoData.owner}/${repoData.name}. ` +
+                  "A connected member needs to sign in with GitHub again before this repo can be indexed."
+              );
+            }
+            const { chunkGitHubRepository } = await import("../lib/chunker");
+            chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
           }
           await indexCodeChunks(job.data.repoId, chunks);
           await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "complete" } });
