@@ -28,7 +28,26 @@ function hashEmbed(text: string) {
 
 type GeminiTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 
-async function geminiEmbedBatch(texts: string[], taskType: GeminiTaskType): Promise<number[][]> {
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Gemini's 429 body includes a RetryInfo detail telling us exactly how long
+// to back off (e.g. "38s") - prefer that over guessing.
+function parseRetryDelayMs(body: string): number | null {
+  try {
+    const details = JSON.parse(body)?.error?.details as Array<{ "@type"?: string; retryDelay?: string }> | undefined;
+    const retryDelay = details?.find((detail) => detail["@type"]?.includes("RetryInfo"))?.retryDelay;
+    const seconds = retryDelay ? Number(retryDelay.replace(/s$/, "")) : NaN;
+    return Number.isFinite(seconds) ? seconds * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+const MAX_RATE_LIMIT_RETRIES = 3;
+
+async function geminiEmbedBatch(texts: string[], taskType: GeminiTaskType, attempt = 0): Promise<number[][]> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return texts.map(hashEmbed);
 
@@ -48,6 +67,12 @@ async function geminiEmbedBatch(texts: string[], taskType: GeminiTaskType): Prom
     }
   );
 
+  if (response.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
+    const retryDelayMs = parseRetryDelayMs(await response.text()) ?? 15000 * (attempt + 1);
+    await sleep(retryDelayMs);
+    return geminiEmbedBatch(texts, taskType, attempt + 1);
+  }
+
   if (!response.ok) {
     throw new Error(`Gemini embeddings request failed (${response.status}): ${await response.text()}`);
   }
@@ -65,6 +90,11 @@ export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) 
   await prisma.codeChunk.deleteMany({ where: { repoId } });
 
   for (let index = 0; index < chunks.length; index += 20) {
+    // Gemini's free tier allows 100 embedContent calls/minute; a 20-item batch
+    // counts as 20, so pace batches ~13s apart to mostly avoid 429s rather
+    // than relying solely on the reactive retry below.
+    if (index > 0) await sleep(13000);
+
     const batch = chunks.slice(index, index + 20);
     const embeddings = await geminiEmbedBatch(
       batch.map((chunk) => `File: ${chunk.filePath}\n\n${chunk.content}`),
