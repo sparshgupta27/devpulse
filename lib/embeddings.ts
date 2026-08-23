@@ -84,11 +84,16 @@ export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) 
   }
 }
 
+// Below this, a chunk is lexically/semantically unrelated to the query and
+// only shows up because pgvector always returns *a* nearest neighbor — feeding
+// it to the LLM as "context" invites confident answers built on noise.
+const MIN_SIMILARITY = 0.3;
+
 export async function searchChunks(repoId: string, query: string, limit = 5) {
   const embedding = await embedText(query, "RETRIEVAL_QUERY");
   const vector = `[${embedding.join(",")}]`;
 
-  return prisma.$queryRaw<Array<{
+  const candidates = await prisma.$queryRaw<Array<{
     filePath: string;
     functionName: string | null;
     content: string;
@@ -102,6 +107,8 @@ export async function searchChunks(repoId: string, query: string, limit = 5) {
     FROM "CodeChunk"
     WHERE "repoId" = ${repoId} AND embedding IS NOT NULL
     ORDER BY embedding <=> ${vector}::vector
-    LIMIT ${limit}
+    LIMIT ${limit * 3}
   `;
+
+  return candidates.filter((chunk) => Number(chunk.similarity) >= MIN_SIMILARITY).slice(0, limit);
 }
