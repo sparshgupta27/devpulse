@@ -35,9 +35,10 @@ const serverEnv: NodeJS.ProcessEnv = {
   GITHUB_CLIENT_ID: "",
   GITHUB_CLIENT_SECRET: "",
   GITHUB_WEBHOOK_SECRET: "integration-test-webhook-secret",
-  // Deliberately unset - the "Codebase Q&A degrades gracefully" test below
-  // asserts the 503 contract instead of depending on a live Gemini call.
-  GEMINI_API_KEY: ""
+  // Deliberately unset - the "Codebase Q&A degrades gracefully" tests below
+  // assert the 503 contract instead of depending on live Gemini/Groq calls.
+  GEMINI_API_KEY: "",
+  GROQ_API_KEY: ""
 };
 
 let server: ChildProcessWithoutNullStreams | undefined;

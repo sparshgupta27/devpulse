@@ -41,13 +41,14 @@ NEXTAUTH_SECRET=""
 NEXTAUTH_URL="http://localhost:3000"
 GITHUB_WEBHOOK_SECRET=""
 GEMINI_API_KEY=""
+GROQ_API_KEY=""
 ```
 
 ## RAG Codebase Q&A
 
-The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Gemini answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
+The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Groq answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
 
-After adding `GEMINI_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses the Gemini embeddings API for retrieval and Gemini for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
+After adding `GEMINI_API_KEY` and `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses the Gemini embeddings API for retrieval (Groq has no embeddings API) and Groq for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
 
 ## GitHub Webhook Setup
 

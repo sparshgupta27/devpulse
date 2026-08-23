@@ -24,7 +24,7 @@ regression tests for the tsconfig `@/*` alias-resolution bug and the
 comment-stripper-corrupting-JSON bug found this session), webhook signature
 verification, session cookie signing, the repo file chunker (against real
 temp-directory fixtures), the Redis `cachedFetch` wrapper (hit/miss/failure
-paths), and the Gemini LLM integration (mocked `fetch`).
+paths), and the Groq LLM integration (mocked SDK).
 
 **Integration tests** (`tests/integration/`) boot the actual production build
 (`next start`) against a disposable test database and drive it over real HTTP
@@ -56,10 +56,13 @@ disposable, not part of your regular dev stack.
 
 - [ ] `.env` has real values for `DATABASE_URL`, `REDIS_URL`, `NEXTAUTH_SECRET`,
       `NEXTAUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
-      `GITHUB_WEBHOOK_SECRET`, `GEMINI_API_KEY`
+      `GITHUB_WEBHOOK_SECRET`, `GEMINI_API_KEY`, `GROQ_API_KEY`
 - [ ] `GEMINI_API_KEY` actually authenticates — quick check:
       `curl -s -o /dev/null -w "%{http_code}\n" "https://generativelanguage.googleapis.com/v1beta/models?key=$GEMINI_API_KEY"`
       should return `200`, not `400`/`403`
+- [ ] `GROQ_API_KEY` actually authenticates — quick check:
+      `curl -s -o /dev/null -w "%{http_code}\n" https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY"`
+      should return `200`, not `401`
 - [ ] GitHub OAuth App's callback URL matches `NEXTAUTH_URL` exactly
       (`<NEXTAUTH_URL>/api/auth/github/callback`)
 - [ ] `npm run prisma:generate` succeeds and `npx prisma migrate deploy`
@@ -129,8 +132,8 @@ disposable, not part of your regular dev stack.
 - [ ] "Ask" with a real question returns an answer with cited
       `file:startLine-endLine` sources and similarity percentages
 - [ ] Asking with < 3 characters shows the validation message, not a crash
-- [ ] If `GEMINI_API_KEY` is invalid/missing, "Ask" shows a clean error
-      message (not a raw stack trace or a JSON-parse crash)
+- [ ] If `GEMINI_API_KEY` or `GROQ_API_KEY` is invalid/missing, "Ask" shows a
+      clean error message (not a raw stack trace or a JSON-parse crash)
 
 ## 7. Codebase Structure Graph
 
