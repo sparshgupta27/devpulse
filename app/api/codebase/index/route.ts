@@ -44,8 +44,8 @@ export async function POST(request: Request) {
   const repo = await getAccessibleRepo(getSessionUserId(), body.repoId);
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
 
-  if (!process.env.GROQ_API_KEY) {
-    return NextResponse.json({ error: "Add GROQ_API_KEY to .env before indexing." }, { status: 503 });
+  if (!process.env.GEMINI_API_KEY) {
+    return NextResponse.json({ error: "Add GEMINI_API_KEY to .env before indexing." }, { status: 503 });
   }
 
   await enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id });
