@@ -84,10 +84,13 @@ export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) 
   }
 }
 
-// Below this, a chunk is lexically/semantically unrelated to the query and
-// only shows up because pgvector always returns *a* nearest neighbor — feeding
-// it to the LLM as "context" invites confident answers built on noise.
-const MIN_SIMILARITY = 0.3;
+// Deliberately low: real embedding cosine similarity for on-topic code/query
+// pairs commonly sits well under what intuition suggests (often 0.15-0.3),
+// so a stricter floor here was filtering out genuinely relevant chunks. This
+// only exists to drop true noise (pgvector always returns *a* nearest
+// neighbor); the LLM's own instructions are the primary defense against
+// answering confidently from weak context.
+const MIN_SIMILARITY = 0.1;
 
 export async function searchChunks(repoId: string, query: string, limit = 5) {
   const embedding = await embedText(query, "RETRIEVAL_QUERY");
