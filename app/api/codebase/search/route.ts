@@ -45,20 +45,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
   }
 
-  const repoIndex = await prisma.repo.findUnique({
-    where: { id: repoId },
-    select: { codeIndexStatus: true }
-  });
-  const chunkCount = await prisma.codeChunk.count({ where: { repoId } });
-  const cacheKey = `qa:${repoId}:${repoIndex?.codeIndexStatus ?? "unknown"}:${chunkCount}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 200)}`;
-
   try {
-    const response = await cachedFetch(cacheKey, async () => {
-      const chunks = await searchChunks(repoId, query, 5);
-      if (!chunks.length) {
-        return { answer: "No indexed code matched that question. Index the codebase first.", sources: [] };
-      }
+    // Search isn't cached: an empty/weak result is cheap to recompute and caching
+    // it would lock in a stale "nothing found" answer for an hour every time the
+    // index, threshold, or prompt changes - exactly the bug that bit us here.
+    const chunks = await searchChunks(repoId, query, 5);
+    if (!chunks.length) {
+      return NextResponse.json({ answer: "No indexed code matched that question. Index the codebase first.", sources: [] });
+    }
 
+    const chunkCount = await prisma.codeChunk.count({ where: { repoId } });
+    const cacheKey = `qa:${repoId}:${chunkCount}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 200)}`;
+
+    const response = await cachedFetch(cacheKey, async () => {
       const context = chunks
         .map((chunk, index) => `[${index + 1}] ${chunk.filePath}:${chunk.startLine}-${chunk.endLine}\n\`\`\`${chunk.language}\n${chunk.content}\n\`\`\``)
         .join("\n\n");
