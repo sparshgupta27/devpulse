@@ -53,7 +53,11 @@ html,
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--dp-bg);
+  background:
+    radial-gradient(ellipse 900px 500px at 12% -10%, rgba(59, 130, 246, 0.10), transparent 55%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(16, 185, 129, 0.06), transparent 50%),
+    var(--dp-bg);
+  background-attachment: fixed;
   color: var(--dp-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -212,6 +216,85 @@ button {
 
 /* ── Utility ── */
 
+/* ── Segmented Tab Bar ── */
+
+.tab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--dp-surface-2);
+  border: 1px solid var(--dp-border);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tab-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--dp-text-2);
+  font-size: 0.85rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tab-bar__item:hover:not(.tab-bar__item--active) {
+  color: var(--dp-text);
+}
+
+.tab-bar__item--active {
+  background: var(--dp-surface);
+  color: var(--dp-text);
+  box-shadow: var(--dp-shadow);
+}
+
+.tab-bar__item--accent.tab-bar__item--active {
+  background: var(--dp-accent);
+  color: white;
+}
+
+/* ── Chat Thread ── */
+
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 340px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.chat-bubble {
+  max-width: 88%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.chat-bubble--user {
+  align-self: flex-end;
+  background: var(--dp-accent);
+  color: white;
+  border-bottom-right-radius: 5px;
+}
+
+.chat-bubble--assistant {
+  align-self: flex-start;
+  background: var(--dp-surface-2);
+  color: var(--dp-text);
+  border: 1px solid var(--dp-border-subtle);
+  border-bottom-left-radius: 5px;
+  white-space: pre-wrap;
+}
 
 /* ── Recharts Dark Overrides ── */
 

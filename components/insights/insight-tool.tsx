@@ -118,17 +118,13 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
   return (
     <section className="surface-card anim-slide-up overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-[var(--dp-border)] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="tab-bar">
           {questionTabs.map((tab) => {
             const result = results[tab.key];
             const isActive = activeQuestion === tab.key;
             return (
               <button
-                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? "bg-[var(--dp-accent)] text-white"
-                    : "text-[var(--dp-text-2)] hover:bg-[var(--dp-surface-2)]"
-                }`}
+                className={`tab-bar__item tab-bar__item--accent ${isActive ? "tab-bar__item--active" : ""}`}
                 key={tab.key}
                 onClick={() => setActiveQuestion(tab.key)}
                 type="button"
@@ -147,14 +143,10 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="tab-bar">
           {windowOptions.map((days) => (
             <button
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150 ${
-                windowDays === days
-                  ? "border border-[var(--dp-accent)] text-[var(--dp-accent)]"
-                  : "border border-[var(--dp-border)] text-[var(--dp-text-3)] hover:border-[var(--dp-text-3)]"
-              }`}
+              className={`tab-bar__item ${windowDays === days ? "tab-bar__item--active" : ""}`}
               key={days}
               onClick={() => setWindowDays(days)}
               type="button"
