@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enqueueGitHubEvent } from "@/lib/queue";
 import { getSessionUserId } from "@/lib/session";
-import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +25,6 @@ async function getAccessibleRepo(userId: string | null, requestedRepoId?: string
   return null;
 }
 
-// Not rate limited: this is the 2s status-poll the frontend hits while
-// indexing runs, a cheap DB read with no external API call behind it.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const requestedRepoId = url.searchParams.get("repoId");
@@ -43,9 +40,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const limited = await rateLimitGuard(request, "codebase-index");
-  if (limited) return limited;
-
   const body = (await request.json()) as { repoId?: string };
   const repo = await getAccessibleRepo(getSessionUserId(), body.repoId);
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });

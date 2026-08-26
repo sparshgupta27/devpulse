@@ -1,4 +1,5 @@
 import { Queue } from "bullmq";
+import { withinRateLimit } from "@/lib/rate-limit";
 
 export type GitHubJobData =
   | { type: "push"; repoId: string; payload: unknown }
@@ -33,6 +34,16 @@ async function triggerWorkerDispatch() {
   const token = process.env.GH_WORKFLOW_DISPATCH_TOKEN;
   const repo = process.env.GH_WORKFLOW_DISPATCH_REPO;
   if (!token || !repo) return;
+
+  // Repeatedly loading a repo page can enqueue the same kind of job many
+  // times before it's actually processed (e.g. Code Chat re-checking index
+  // status and re-triggering indexing on every mount while it's still
+  // "pending") - without this, each one fires its own workflow_dispatch and
+  // queues up redundant Actions runs. A skipped dispatch doesn't lose the
+  // job: it's already in Redis, and either an already-queued run drains it
+  // or the 6-hour cron safety-net in worker.yml eventually does.
+  const allowed = await withinRateLimit("workflow-dispatch", "github-actions");
+  if (!allowed) return;
 
   try {
     await fetch(`https://api.github.com/repos/${repo}/actions/workflows/worker.yml/dispatches`, {

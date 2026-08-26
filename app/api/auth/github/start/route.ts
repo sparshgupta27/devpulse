@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import { createOAuthState } from "@/lib/session";
 import { getGitHubOAuthConfig } from "@/lib/github";
-import { rateLimitGuard } from "@/lib/rate-limit";
 
-export async function GET(request: Request) {
-  const limited = await rateLimitGuard(request, "auth-github-start");
-  if (limited) return limited;
-
+export async function GET() {
   try {
     const config = getGitHubOAuthConfig();
     const state = createOAuthState();

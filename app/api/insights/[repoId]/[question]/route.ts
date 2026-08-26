@@ -7,7 +7,6 @@ import { computeStalledPrs } from "@/lib/insights/queries/stalledPrs";
 import { computeReviewLatency } from "@/lib/insights/queries/reviewLatency";
 import { computeSingleOwnerFiles } from "@/lib/insights/queries/singleOwnerFiles";
 import type { InsightResponse } from "@/lib/insights/types";
-import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +24,6 @@ export async function GET(request: NextRequest, { params }: { params: { repoId: 
   if (!compute) {
     return NextResponse.json({ message: "Unknown insight question." }, { status: 404 });
   }
-
-  // Keyed per question (not one shared budget across the whole route) so
-  // switching the 7d/30d/90d window doesn't exhaust the limit after a
-  // single change - each of the four tabs gets its own 5-per-10-min budget.
-  const limited = await rateLimitGuard(request, `insights-${params.question}`);
-  if (limited) return limited;
 
   const userId = getSessionUserId();
   const repo = await prisma.repo.findFirst({

@@ -1,58 +1,25 @@
-import { NextResponse } from "next/server";
 import { redis, ensureRedisConnection } from "@/lib/redis";
-import { getSessionUserId } from "@/lib/session";
 
 const WINDOW_SECONDS = 600;
 const MAX_REQUESTS = 5;
 
-function getRequestIdentity(request: Request): string {
-  const userId = getSessionUserId();
-  if (userId) return `user:${userId}`;
-
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim();
-  return `ip:${ip ?? "anonymous"}`;
-}
-
 /**
- * 5 requests per 10 minutes, per (identity, route) pair - not a single
- * shared budget across every endpoint. A global cross-route counter would
- * starve legitimate use of one route (e.g. switching Insights tabs) just
- * because another route was called first; keying by route keeps each
- * endpoint's budget independent.
- *
- * Call at the top of a route handler, before any expensive work:
- *   const limited = await rateLimitGuard(request, "codebase-search");
- *   if (limited) return limited;
+ * true if this call is still within budget (and counts against it); false
+ * once 5 calls for this identity+key have happened in the current 10-minute
+ * window. Fails open (returns true) if Redis is unreachable.
  */
-export async function rateLimitGuard(request: Request, routeKey: string): Promise<NextResponse | null> {
-  const key = `ratelimit:${getRequestIdentity(request)}:${routeKey}`;
+export async function withinRateLimit(identity: string, key: string): Promise<boolean> {
+  const redisKey = `ratelimit:${identity}:${key}`;
 
   try {
     await ensureRedisConnection();
-    const count = await redis.incr(key);
+    const count = await redis.incr(redisKey);
     if (count === 1) {
-      await redis.expire(key, WINDOW_SECONDS);
+      await redis.expire(redisKey, WINDOW_SECONDS);
     }
-
-    if (count > MAX_REQUESTS) {
-      const ttl = await redis.ttl(key);
-      const retryAfterSeconds = ttl > 0 ? ttl : WINDOW_SECONDS;
-      const text = `Too many requests - try again in ${retryAfterSeconds}s.`;
-      // Different routes in this app check either `.error` or `.message` on a
-      // failed response (no single convention) - set both so the real reason
-      // surfaces everywhere instead of falling through to a generic fallback.
-      return NextResponse.json(
-        { error: text, message: text },
-        { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
-      );
-    }
-
-    return null;
+    return count <= MAX_REQUESTS;
   } catch (error) {
-    // Redis unavailable - fail open. Losing rate limiting temporarily is
-    // preferable to taking the whole app down with it.
-    console.error("Rate limit check failed; allowing request:", error);
-    return null;
+    console.error("Rate limit check failed; allowing the call:", error);
+    return true;
   }
 }
