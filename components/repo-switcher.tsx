@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 type ConnectedRepo = {
   id: string;
@@ -13,14 +13,13 @@ type ConnectedRepo = {
 
 export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [repos, setRepos] = useState<ConnectedRepo[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const currentRepo = repos.find((r) => r.id === activeRepoId);
-  const displayLabel = currentRepo ? currentRepo.fullName : "All Repositories";
+  const displayLabel = currentRepo ? currentRepo.fullName : "Select repository";
 
   useEffect(() => {
     async function loadRepos() {
@@ -50,15 +49,8 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function switchRepo(repoId: string | null) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (repoId) {
-      params.set("repo", repoId);
-    } else {
-      params.delete("repo");
-    }
-    const query = params.toString();
-    router.replace(query ? `/?${query}` : "/", { scroll: false });
+  function switchRepo(repoId: string) {
+    router.push(`/repo/${repoId}`);
     setIsOpen(false);
   }
 
@@ -93,23 +85,6 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
 
       {isOpen && (
         <div className="repo-switcher__dropdown">
-          <button
-            className={`repo-switcher__option ${!activeRepoId ? "repo-switcher__option--active" : ""}`}
-            id="repo-switcher-all"
-            onClick={() => switchRepo(null)}
-            type="button"
-          >
-            <div className="repo-switcher__option-icon repo-switcher__option-icon--all">
-              <svg fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" width={12} height={12}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </div>
-            <span>All Repositories</span>
-            {!activeRepoId && <div className="repo-switcher__check" />}
-          </button>
-
-          <div className="repo-switcher__divider" />
-
           {repos.map((repo) => (
             <button
               className={`repo-switcher__option ${activeRepoId === repo.id ? "repo-switcher__option--active" : ""}`}

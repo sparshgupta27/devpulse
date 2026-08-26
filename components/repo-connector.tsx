@@ -161,7 +161,7 @@ export function RepoConnector() {
                 : `${repo.fullName} connected, but history import failed`
             );
             if (nextStatus.status === "complete") {
-              router.replace(`/?repo=${data.repo.id}`, { scroll: false });
+              router.push(`/repo/${data.repo.id}`);
             }
           }
         } catch {

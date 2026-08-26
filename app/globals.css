@@ -343,11 +343,6 @@ button {
   flex-shrink: 0;
 }
 
-.repo-switcher__option-icon--all {
-  background: var(--dp-accent);
-  color: white;
-}
-
 .repo-switcher__option-text {
   display: flex;
   flex-direction: column;
@@ -384,10 +379,4 @@ button {
   background: rgba(217, 119, 6, 0.12);
   color: var(--dp-amber);
   margin-left: auto;
-}
-
-.repo-switcher__divider {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--dp-border);
 }

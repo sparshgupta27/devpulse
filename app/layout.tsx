@@ -13,13 +13,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DevPulse — Engineering Team Health Dashboard",
+  title: "DevPulse — Repo Insights Tool",
   description:
-    "Track GitHub activity, PR flow, DORA metrics, code churn, and sustainable work patterns from one operational view.",
-  keywords: ["engineering metrics", "DORA", "developer dashboard", "GitHub analytics", "team health"],
+    "Answers operational questions about a repo's review process from its GitHub event stream — plus grounded codebase Q&A and a structure graph.",
+  keywords: ["GitHub insights", "PR review latency", "codebase Q&A", "repo analytics", "engineering tooling"],
   openGraph: {
     title: "DevPulse",
-    description: "Engineering team health, flow, and code quality dashboard",
+    description: "Answers operational questions about a repo's review process from its GitHub event stream",
     type: "website"
   }
 };

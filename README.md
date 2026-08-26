@@ -51,11 +51,13 @@ GEMINI_API_KEY=""
 GROQ_API_KEY=""
 ```
 
-## RAG Codebase Q&A
+## Repo workspace
 
-Below the insights tool, an optional "Also available" panel offers pgvector-backed codebase Q&A with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
+Connecting or picking a repo opens its own page at `/repo/<id>`, with three tabs:
 
-After adding `GEMINI_API_KEY` and `GROQ_API_KEY` to `.env`, open the panel, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses the Gemini embeddings API for retrieval (Groq has no embeddings API) and Groq for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
+- **Code Chat** (default) — pgvector-backed codebase Q&A with file and line citations. After adding `GEMINI_API_KEY` and `GROQ_API_KEY` to `.env`, ask a question — indexing starts automatically the first time you open the tab. DevPulse uses the Gemini embeddings API for retrieval (Groq has no embeddings API) and Groq for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
+- **Insights** — the four verdict questions described above.
+- **Structure Graph** — an import-dependency graph of the repo, clustered by folder, with churn and top-contributor signals per file.
 
 ## GitHub Webhook Setup
 

@@ -93,7 +93,7 @@ disposable, not part of your regular dev stack.
 - [ ] Demo data still works: `npm run seed:demo` then confirm the three
       `demo-team/*` repos show data with no GitHub connection required
 
-## 4. Insights tool (per tab, with a repo selected)
+## 4. Insights tool (on the repo workspace page, Insights tab)
 
 - [ ] Selecting a repo auto-loads all four tabs; each tab's badge (if any)
       renders inline in the tab bar without needing to click into it
@@ -117,18 +117,25 @@ disposable, not part of your regular dev stack.
 - [ ] Switching theme (light ⇄ dark) keeps every tab readable — no leftover
       hardcoded colors that clash with either background
 
-## 5. Repo switcher
+## 5. Repo picker & navigation
 
-- [ ] "All Repositories" shows aggregate data across connected repos
-- [ ] Selecting a specific repo filters every section to that repo only
-- [ ] URL updates to `/?repo=<id>` and is shareable/reloadable
-- [ ] Codebase Q&A and Codebase Structure Graph both show their
-      "select a repo" guard state when on "All Repositories"
+- [ ] `/` lists connected repos as cards (plus the three seeded `demo-team/*`
+      repos); clicking one navigates to `/repo/<id>`
+- [ ] `/repo/<id>` renders the workspace: repo name, three tabs (Code Chat /
+      Insights / Structure Graph), Code Chat active by default
+- [ ] The repo switcher dropdown (top nav, both pages) lists connected repos
+      and navigates directly to `/repo/<id>` on selection
+- [ ] Visiting `/repo/<id>` for a repo you don't have access to (and isn't a
+      demo repo) returns a 404, not a crash
+- [ ] Switching tabs (Code Chat ⇄ Insights ⇄ Structure Graph) preserves each
+      tab's state (e.g. a Code Chat answer is still there after visiting
+      Insights and coming back) — tabs are kept mounted, not unmounted
 
 ## 6. Codebase Q&A
 
-- [ ] Selecting a repo **auto-starts indexing** with no button click (status
-      goes Checking → Indexing → `Indexed N code chunks`)
+- [ ] Opening a repo's workspace (Code Chat is the default tab) **auto-starts
+      indexing** with no button click (status goes Checking → Indexing →
+      `Indexed N code chunks`)
 - [ ] Switching away and back to an already-indexed repo shows the chunk
       count immediately, without re-indexing
 - [ ] "Re-index" button forces a fresh index run
@@ -140,7 +147,8 @@ disposable, not part of your regular dev stack.
 
 ## 7. Codebase Structure Graph
 
-- [ ] Selecting a repo **auto-loads** the graph with no button click
+- [ ] Clicking the **Structure Graph** tab **auto-loads** the graph with no
+      button click
 - [ ] Node/edge count in the header looks plausible for the repo size (a
       near-zero edge count for a repo that uses path aliases like `@/` is a
       red flag — check `tsconfig.json`/`jsconfig.json` `paths` resolution)

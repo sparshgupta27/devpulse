@@ -159,14 +159,32 @@ describe("GET /api/github/repos/connected", () => {
   });
 });
 
-describe("GET /?repo=", () => {
-  it("renders the insights tool shell for the seeded demo repo", async () => {
-    const response = await fetch(`${BASE_URL}/?repo=${demoRepoId}`);
+describe("GET /", () => {
+  it("renders the repo picker home page, not a specific repo's workspace", async () => {
+    const response = await fetch(`${BASE_URL}/`);
     expect(response.status).toBe(200);
 
     const html = await response.text();
     expect(html).toContain("DevPulse");
-    expect(html).toContain("Ask this repo a question");
+    expect(html).toContain("Your repositories");
+  });
+});
+
+describe("GET /repo/:repoId", () => {
+  it("renders the workspace shell for the seeded demo repo", async () => {
+    const response = await fetch(`${BASE_URL}/repo/${demoRepoId}`);
+    expect(response.status).toBe(200);
+
+    const html = await response.text();
+    expect(html).toContain("demo-team/checkout-service");
+    expect(html).toContain("Code Chat");
+    expect(html).toContain("Insights");
+    expect(html).toContain("Structure Graph");
+  });
+
+  it("404s for a repo id that doesn't exist", async () => {
+    const response = await fetch(`${BASE_URL}/repo/does-not-exist`);
+    expect(response.status).toBe(404);
   });
 });
 
