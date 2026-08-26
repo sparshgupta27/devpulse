@@ -38,8 +38,12 @@ export async function rateLimitGuard(request: Request, routeKey: string): Promis
     if (count > MAX_REQUESTS) {
       const ttl = await redis.ttl(key);
       const retryAfterSeconds = ttl > 0 ? ttl : WINDOW_SECONDS;
+      const text = `Too many requests - try again in ${retryAfterSeconds}s.`;
+      // Different routes in this app check either `.error` or `.message` on a
+      // failed response (no single convention) - set both so the real reason
+      // surfaces everywhere instead of falling through to a generic fallback.
       return NextResponse.json(
-        { message: "Too many requests. Please slow down and try again shortly." },
+        { error: text, message: text },
         { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } }
       );
     }
