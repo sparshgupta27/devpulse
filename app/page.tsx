@@ -1,28 +1,18 @@
 import { ThemeToggle } from "@/components/theme-toggle";
-import { MetricCard } from "@/components/charts/metric-card";
-import { ActivityHeatmap } from "@/components/charts/activity-heatmap";
-import { PRVelocityChart } from "@/components/charts/pr-velocity-chart";
-import { FileChurnBar } from "@/components/charts/file-churn-bar";
-import { DORAMetrics } from "@/components/dora-metrics";
-import { PRTimeline } from "@/components/pr-timeline";
-import { TeamLeaderboard } from "@/components/team-leaderboard";
-import { SmartAlerts } from "@/components/smart-alerts";
+import { InsightTool } from "@/components/insights/insight-tool";
 import { CodeSearch } from "@/components/code-search";
 import { CodebaseGraph } from "@/components/codebase-graph";
 import { RepoConnector } from "@/components/repo-connector";
 import { RepoSwitcher } from "@/components/repo-switcher";
-import { getDashboardAnalytics } from "@/lib/analytics";
-import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({
+export default function Home({
   searchParams
 }: {
   searchParams: { repo?: string };
 }) {
   const activeRepoId = searchParams.repo ?? null;
-  const analytics = await getDashboardAnalytics(getSessionUserId(), activeRepoId);
 
   return (
     <main className="min-h-screen">
@@ -31,7 +21,7 @@ export default async function Home({
         className="sticky top-0 z-50 border-b border-[var(--dp-border)]"
         style={{ backgroundColor: "var(--dp-bg)" }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-2.5">
             <svg
               className="h-6 w-6 shrink-0 text-[var(--dp-accent)]"
@@ -47,7 +37,7 @@ export default async function Home({
 
             <div>
               <h1 className="text-base font-bold tracking-tight text-[var(--dp-text)]">DevPulse</h1>
-              <p className="text-[10px] text-[var(--dp-text-3)]">Engineering Health Dashboard</p>
+              <p className="text-[10px] text-[var(--dp-text-3)]">Answers about a repo&apos;s review process, not a dashboard</p>
             </div>
           </div>
 
@@ -58,105 +48,34 @@ export default async function Home({
         </div>
       </nav>
 
-      {/* Dashboard Content */}
-      <section className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-6">
+      <section className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-6">
         <div id="github-connection">
           <RepoConnector />
         </div>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {analytics.metrics.map((metric, idx) => (
-            <MetricCard
-              accentColor={metric.accentColor}
-              change={metric.change}
-              detail={metric.detail}
-              index={idx}
-              key={metric.label}
-              label={metric.label}
-              trend={metric.trend}
-              value={metric.value}
-            />
-          ))}
-        </section>
+        <div>
+          <h2 className="text-lg font-semibold text-[var(--dp-text)]">Ask this repo a question</h2>
+          <p className="mt-1 text-sm text-[var(--dp-text-3)]">
+            Four operational questions, answered from the repo&apos;s GitHub event stream — pick a repo, pick a window,
+            get a verdict.
+          </p>
+        </div>
 
-        <section className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-          <ActivityHeatmap data={analytics.activity} />
-          <DORAMetrics metrics={analytics.doraMetrics} />
-        </section>
+        <InsightTool activeRepoId={activeRepoId} />
 
-        <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <PRVelocityChart data={analytics.weeklyMergeData} />
-          <TeamLeaderboard members={analytics.teamLeaderboard} />
-        </section>
-
-        <section className="grid gap-6 lg:grid-cols-2">
-          <PRTimeline items={analytics.prTimeline} />
-          <SmartAlerts alerts={analytics.alerts} />
-        </section>
-
-        <section className="grid gap-6 lg:grid-cols-2">
-          <FileChurnBar files={analytics.hotFiles} />
-
-          <div className="surface-card p-5 anim-slide-up anim-delay-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="section-title">Sustainability Signals</h2>
-                <p className="section-subtitle">Work pattern analysis per developer</p>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-col gap-3">
-              {analytics.developerSignals.length > 0 ? (
-                analytics.developerSignals.map((signal, idx) => {
-                  const riskColors = { low: "#10b981", medium: "#d97706", high: "#e11d48" };
-                  const color = riskColors[signal.risk];
-
-                  return (
-                    <div
-                      className="anim-scale-in flex items-center justify-between rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 transition-all duration-200 hover:border-[var(--dp-border)]"
-                      key={signal.login}
-                      style={{ animationDelay: `${idx * 0.08 + 0.3}s` }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                          style={{ backgroundColor: color }}
-                        >
-                          {signal.login.slice(0, 2).toUpperCase()}
-                        </div>
-
-                        <div>
-                          <p className="text-sm font-medium text-[var(--dp-text)]">{signal.login}</p>
-                          <p className="text-[10px] text-[var(--dp-text-3)]">
-                            {signal.afterHoursCommits} late / {signal.weekendCommits} weekend
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`badge badge-${
-                          signal.risk === "high" ? "critical" : signal.risk === "medium" ? "warning" : "info"
-                        }`}
-                      >
-                        {signal.risk} risk
-                      </span>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="py-4 text-center text-sm text-[var(--dp-text-3)]">No sustainability signals yet</p>
-              )}
-            </div>
+        <details className="surface-card anim-slide-up p-5">
+          <summary className="cursor-pointer text-sm font-semibold text-[var(--dp-text)]">
+            Also available: codebase Q&amp;A and structure graph
+          </summary>
+          <div className="mt-5 flex flex-col gap-6">
+            <CodeSearch activeRepoId={activeRepoId} />
+            <CodebaseGraph activeRepoId={activeRepoId} />
           </div>
-        </section>
-
-        <CodeSearch activeRepoId={activeRepoId} />
-
-        <CodebaseGraph activeRepoId={activeRepoId} />
+        </details>
 
         <footer className="border-t border-[var(--dp-border)] pb-6 pt-4 text-center">
           <p className="text-xs text-[var(--dp-text-3)]">
-            DevPulse - Engineering intelligence from GitHub activity
+            DevPulse — answers operational questions about a repo&apos;s review process from its GitHub event stream.
           </p>
         </footer>
       </section>

@@ -159,16 +159,44 @@ describe("GET /api/github/repos/connected", () => {
   });
 });
 
-describe("GET /api/analytics", () => {
-  it("computes real DORA/PR/activity data for the seeded demo repo (not the empty-state fallback)", async () => {
+describe("GET /?repo=", () => {
+  it("renders the insights tool shell for the seeded demo repo", async () => {
     const response = await fetch(`${BASE_URL}/?repo=${demoRepoId}`);
     expect(response.status).toBe(200);
 
     const html = await response.text();
-    // The seed script creates PRs for checkout-service; the empty-state copy
-    // ("Connect a repo to begin") must not be what's rendered once seeded.
-    expect(html).not.toContain("Connect a repo to begin");
     expect(html).toContain("DevPulse");
+    expect(html).toContain("Ask this repo a question");
+  });
+});
+
+describe("GET /api/insights/:repoId/:question", () => {
+  it("computes a real verdict for 'this-week' from the seeded demo PRs (not the no-repo-selected state)", async () => {
+    const response = await fetch(`${BASE_URL}/api/insights/${demoRepoId}/this-week?windowDays=30`);
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as { verdict: string; meta: { sampleSize: number } };
+    expect(body.verdict).toMatch(/PR/);
+    expect(body.meta.sampleSize).toBeGreaterThan(0);
+  });
+
+  it("computes a real verdict for 'single-owner-files' from the seeded demo file changes", async () => {
+    const response = await fetch(`${BASE_URL}/api/insights/${demoRepoId}/single-owner-files?windowDays=30`);
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as { verdict: string; meta: { sampleSize: number } };
+    expect(body.verdict).toMatch(/%/);
+    expect(body.meta.sampleSize).toBeGreaterThan(0);
+  });
+
+  it("returns 404 for an unknown question key", async () => {
+    const response = await fetch(`${BASE_URL}/api/insights/${demoRepoId}/not-a-real-question`);
+    expect(response.status).toBe(404);
+  });
+
+  it("returns 404 for a repo the caller can't access", async () => {
+    const response = await fetch(`${BASE_URL}/api/insights/does-not-exist/this-week`);
+    expect(response.status).toBe(404);
   });
 });
 

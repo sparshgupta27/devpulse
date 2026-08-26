@@ -93,26 +93,29 @@ disposable, not part of your regular dev stack.
 - [ ] Demo data still works: `npm run seed:demo` then confirm the three
       `demo-team/*` repos show data with no GitHub connection required
 
-## 4. Dashboard analytics (per section, with a repo selected)
+## 4. Insights tool (per tab, with a repo selected)
 
-- [ ] Metric cards (Open PRs, Median Merge Time, Hot Files, After-hours
-      Commits) show non-zero values and sparkline renders
-- [ ] Team Activity heatmap renders a 7x24 grid, hover tooltip shows commit
-      count
-- [ ] DORA Metrics gauges animate in and show a rating badge
-      (elite/high/medium/low) matching the percentage
-- [ ] PR Velocity chart draws both "Merged" and "Opened" lines with legend
-- [ ] Team Leaderboard lists contributors ranked by commits, avatar initials
-      render
-- [ ] PR Timeline shows recent PRs with correct state badges (Open / Merged
-      / Closed / Stale) and opened/reviewed/merged timestamps
-- [ ] Smart Alerts lists signals and the All/Critical/Warning/Info filter
-      tabs actually filter
-- [ ] Hot Files bar chart lists files by churn, bars scale correctly
-- [ ] Sustainability Signals lists per-developer risk with correct
-      low/medium/high badge color
-- [ ] Switching theme (light ⇄ dark) keeps every section readable — no
-      leftover hardcoded colors that clash with either background
+- [ ] Selecting a repo auto-loads all four tabs; each tab's badge (if any)
+      renders inline in the tab bar without needing to click into it
+- [ ] "This week": verdict sentence has real PR/author counts, trend arrow
+      (up/down/flat) shows only when a prior-window comparison exists,
+      evidence table shows period-by-period opened/merged counts
+- [ ] "Stalled PRs": badge is PASS with 0 stalled, WARN/FAIL scale with
+      count; verdict cites the repo's own p75 merge time, not a fixed
+      number; shows the "not enough merge history" verdict (no badge) for a
+      freshly-connected repo with < 3 merged PRs
+- [ ] "Review latency": verdict names the slowest author and their ratio to
+      the repo median, or the "even across authors" fallback when no author
+      exceeds 1.2×; shows the "not enough reviewed PRs" verdict when the
+      repo has < 5 reviewed PRs in the window
+- [ ] "Single-owner files": verdict percentage and evidence table both scope
+      to the selected window; sole-owner files are ranked by commit count
+      descending
+- [ ] 7d / 30d / 90d window buttons re-fetch all four tabs and change the
+      verdicts
+- [ ] Switching repos via the repo switcher swaps all four verdicts
+- [ ] Switching theme (light ⇄ dark) keeps every tab readable — no leftover
+      hardcoded colors that clash with either background
 
 ## 5. Repo switcher
 

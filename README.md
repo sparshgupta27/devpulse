@@ -1,6 +1,13 @@
 # DevPulse
 
-DevPulse is a dashboard for software teams that turns GitHub activity into signals about team flow, code health, and sustainable work patterns.
+DevPulse answers operational questions about a repo's review process from its GitHub event stream. Connect a repo and pick a time window, and it answers:
+
+1. **This week** — what actually happened: PRs opened, merged, who was active, and how that compares to the prior window.
+2. **Stalled PRs** — which open PRs have been sitting longer than this repo's own typical merge time (a self-relative p75, not a fixed number).
+3. **Review latency** — whose PRs wait longest for a first review, and by how much versus the repo median.
+4. **Single-owner files** — what fraction of the repo has only ever been touched by one person, ranked by how often those files change.
+
+Each answer is a verdict sentence with a number in it, backed by an evidence table and an honest sample size — not a chart you have to interpret yourself. See `docs/insights-contracts.md` for the exact contract behind each question and `docs/insights-data-audit.md` for what GitHub event data backs them.
 
 **Live demo:** [devpulse-tan-two.vercel.app](https://devpulse-tan-two.vercel.app)
 
@@ -46,9 +53,9 @@ GROQ_API_KEY=""
 
 ## RAG Codebase Q&A
 
-The dashboard Codebase Q&A panel uses pgvector-backed embeddings and Groq answers with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
+Below the insights tool, an optional "Also available" panel offers pgvector-backed codebase Q&A with file and line citations. The Docker Postgres service uses `pgvector/pgvector:pg16`, and the migration creates the `CodeChunk` vector table.
 
-After adding `GEMINI_API_KEY` and `GROQ_API_KEY` to `.env`, open the dashboard, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses the Gemini embeddings API for retrieval (Groq has no embeddings API) and Groq for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
+After adding `GEMINI_API_KEY` and `GROQ_API_KEY` to `.env`, open the panel, click **Index project**, wait for indexing to complete, and ask a codebase question. DevPulse uses the Gemini embeddings API for retrieval (Groq has no embeddings API) and Groq for answer generation, caching responses in Redis. A connected repo is re-indexed automatically on every push once it's been indexed at least once.
 
 ## GitHub Webhook Setup
 
@@ -111,13 +118,15 @@ For production, make sure these are set:
 
 The container runs Prisma migrations on startup, then serves the app on port `3000`.
 
+## Architecture
+
+GitHub webhooks (`push`, `pull_request`, `pull_request_review`) land on `/api/github/webhook`, get verified and queued in Redis via BullMQ, and are ingested by `workers/github.worker.ts` into normalized `PullRequest` and `FileChange` tables. The four insight endpoints under `/api/insights/:repoId/:question` read those tables directly — percentiles run in Postgres via `PERCENTILE_CONT`, verdicts are computed server-side, and each response is cached in Redis for 10 minutes. See `docs/insights-contracts.md` for the response contract.
+
+## Stack
+
+Next.js (App Router) + TypeScript, Prisma/Postgres (pgvector for code embeddings), Redis + BullMQ for the ingestion queue, Groq/Gemini for the optional Codebase Q&A panel.
+
 ## Planned Features
 
-- GitHub OAuth and repository connection
-- GitHub webhook ingestion
-- Team activity heatmaps
-- Pull request lifecycle analytics
-- Code churn and hot file detection
-- Burnout risk signals
-- Codebase Q&A with grounded file references
-- Slack and email smart alerts
+- Backfilled review-latency history beyond the 90-day webhook window
+- Slack/email delivery of a repo's weekly verdict digest
