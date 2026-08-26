@@ -10,7 +10,7 @@ redis.on("error", (error) => {
   console.error("Redis error:", error);
 });
 
-async function ensureRedisConnection() {
+export async function ensureRedisConnection() {
   if (redis.isOpen) return;
 
   connectPromise ??= redis.connect().finally(() => {

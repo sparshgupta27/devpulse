@@ -14,6 +14,7 @@ import {
   type PathAlias
 } from "@/lib/depgraph";
 import { fetchGitHubFileContent, fetchGitHubRepoTree } from "@/lib/github";
+import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +175,9 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T)
 }
 
 export async function GET(request: Request) {
+  const limited = await rateLimitGuard(request, "codebase-graph");
+  if (limited) return limited;
+
   const url = new URL(request.url);
   const requestedRepoId = url.searchParams.get("repoId");
   const repo = await getAccessibleRepo(getSessionUserId(), requestedRepoId);

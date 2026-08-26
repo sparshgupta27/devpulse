@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { searchChunks } from "@/lib/embeddings";
 import { answerWithContext } from "@/lib/llm";
 import { getSessionUserId } from "@/lib/session";
+import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,9 @@ async function getAccessibleRepo(userId: string | null, requestedRepoId?: string
 }
 
 export async function POST(request: Request) {
+  const limited = await rateLimitGuard(request, "codebase-search");
+  if (limited) return limited;
+
   const userId = getSessionUserId();
   const body = (await request.json()) as { query?: string; repoId?: string };
   const query = body.query?.trim();

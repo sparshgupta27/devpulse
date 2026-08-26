@@ -178,7 +178,8 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dp-surface-2)]">
             <svg className="h-5 w-5 text-[var(--dp-text-2)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <rect height="16" rx="2" width="18" x="3" y="4" />
+              <path d="m8 10 2 2-2 2M13 14h3" />
             </svg>
           </div>
           <div className="min-w-0">
@@ -201,7 +202,8 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 py-8 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--dp-surface-2)]">
               <svg className="h-6 w-6 text-[var(--dp-text-3)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                <rect height="16" rx="2" width="18" x="3" y="4" />
+                <path d="m8 10 2 2-2 2M13 14h3" />
               </svg>
             </div>
             <p className="max-w-sm text-sm text-[var(--dp-text-3)]">
@@ -223,9 +225,9 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           </div>
         ) : (
           exchanges.map((exchange) => (
-            <div className="anim-scale-in flex flex-col gap-2" key={exchange.id}>
-              <div className="chat-bubble chat-bubble--user">{exchange.query}</div>
-              <div className="chat-bubble chat-bubble--assistant">
+            <div className="qa-entry anim-slide-up" key={exchange.id}>
+              <p className="qa-question">{exchange.query}</p>
+              <div className="qa-answer">
                 {exchange.answer || "No grounded answer found for this question."}
                 {exchange.sources.length > 0 ? (
                   <div className="mt-3 flex flex-col gap-1.5 border-t border-[var(--dp-border)] pt-3">
@@ -250,7 +252,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           ))
         )}
         {isSearching ? (
-          <div className="chat-bubble chat-bubble--assistant flex items-center gap-1.5">
+          <div className="qa-answer flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "0ms" }} />
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "120ms" }} />
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "240ms" }} />

@@ -13,7 +13,8 @@ const tabs: Array<{ key: WorkspaceTab; label: string; icon: JSX.Element }> = [
     label: "Code Chat",
     icon: (
       <svg fill="none" height={15} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24" width={15}>
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <rect height="16" rx="2" width="18" x="3" y="4" />
+        <path d="m8 10 2 2-2 2M13 14h3" />
       </svg>
     )
   },

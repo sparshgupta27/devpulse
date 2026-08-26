@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+// Not rate limited: uptime/monitoring probes hit this repeatedly by design.
 export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;

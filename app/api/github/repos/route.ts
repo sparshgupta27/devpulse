@@ -6,10 +6,14 @@ import {
 } from "@/lib/github";
 import { enqueueGitHubEvent } from "@/lib/queue";
 import { getSessionUserId } from "@/lib/session";
+import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const limited = await rateLimitGuard(request, "github-repos-list");
+  if (limited) return limited;
+
   const userId = getSessionUserId();
 
   if (!userId) {
@@ -39,6 +43,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = await rateLimitGuard(request, "github-repos-connect");
+  if (limited) return limited;
+
   const userId = getSessionUserId();
 
   if (!userId) {

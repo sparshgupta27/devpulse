@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { rateLimitGuard } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,9 @@ type SearchResult = {
 };
 
 export async function GET(request: NextRequest) {
+  const limited = await rateLimitGuard(request, "code-search");
+  if (limited) return limited;
+
   const userId = getSessionUserId();
   const rawQuery = request.nextUrl.searchParams.get("q")?.trim();
   const query = rawQuery?.toLowerCase() ?? "";

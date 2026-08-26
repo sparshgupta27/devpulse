@@ -4,6 +4,8 @@ import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+// Not rate limited: the connector polls this every 2s while a backfill runs -
+// a cheap DB read, not an external API call.
 export async function GET(
   _request: Request,
   { params }: { params: { repoId: string } }

@@ -6,8 +6,12 @@ import {
   fetchPrimaryGitHubEmail
 } from "@/lib/github";
 import { setSession, validateOAuthState } from "@/lib/session";
+import { rateLimitGuard } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
+  const limited = await rateLimitGuard(request, "auth-github-callback");
+  if (limited) return limited;
+
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
 

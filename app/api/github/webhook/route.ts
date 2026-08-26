@@ -4,6 +4,10 @@ import { isGitHubWebhookConfigured, storeGitHubEvent, verifyGitHubSignature } fr
 
 export const dynamic = "force-dynamic";
 
+// Not rate limited: these are GitHub-triggered deliveries, not user requests -
+// there's no session/IP identity to key on, and dropping a legitimate delivery
+// would silently lose PR/commit data rather than just annoy a user. The HMAC
+// signature check below is what actually gates this endpoint.
 const supportedEvents = new Set(["push", "pull_request", "pull_request_review"]);
 
 export async function POST(request: NextRequest) {

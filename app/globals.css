@@ -261,38 +261,49 @@ button {
   color: white;
 }
 
-/* ── Chat Thread ── */
+/* ── Q&A Transcript ──
+   Deliberately not chat bubbles - a flat, left-aligned transcript reads as
+   a tool log/doc rather than a messaging-app clone. */
 
 .chat-thread {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-height: 340px;
   max-height: 620px;
   overflow-y: auto;
 }
 
-.chat-bubble {
-  max-width: 88%;
-  padding: 12px 16px;
-  border-radius: 16px;
-  font-size: 0.875rem;
-  line-height: 1.6;
+.qa-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.chat-bubble--user {
-  align-self: flex-end;
-  background: var(--dp-accent);
-  color: white;
-  border-bottom-right-radius: 5px;
-}
-
-.chat-bubble--assistant {
-  align-self: flex-start;
-  background: var(--dp-surface-2);
+.qa-question {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--dp-text);
-  border: 1px solid var(--dp-border-subtle);
-  border-bottom-left-radius: 5px;
+}
+
+.qa-question::before {
+  content: "\203A";
+  color: var(--dp-accent);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.qa-answer {
+  padding: 14px 16px;
+  border-left: 2px solid var(--dp-accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--dp-surface-2);
+  color: var(--dp-text-2);
+  font-size: 0.875rem;
+  line-height: 1.65;
   white-space: pre-wrap;
 }
 
