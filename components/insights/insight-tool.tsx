@@ -23,20 +23,20 @@ type InsightResponse = {
 
 type QuestionKey = "this-week" | "stalled-prs" | "review-latency" | "single-owner-files";
 
-const questionTabs: Array<{ key: QuestionKey; label: string }> = [
-  { key: "this-week", label: "This week" },
-  { key: "stalled-prs", label: "Stalled PRs" },
-  { key: "review-latency", label: "Review latency" },
-  { key: "single-owner-files", label: "Single-owner files" }
+const questionTabs: Array<{ key: QuestionKey; label: string; num: string }> = [
+  { key: "this-week", label: "This week's pace", num: "01" },
+  { key: "stalled-prs", label: "Stalled PRs", num: "02" },
+  { key: "review-latency", label: "Review latency", num: "03" },
+  { key: "single-owner-files", label: "Single-owner files", num: "04" }
 ];
 
 const windowOptions = [7, 30, 90];
 
 function badgeClass(badge: InsightBadge) {
-  if (badge === "pass") return "badge badge-elite";
-  if (badge === "warn") return "badge badge-warning";
-  if (badge === "fail") return "badge badge-critical";
-  return "";
+  if (badge === "pass") return "badge badge-pass";
+  if (badge === "warn") return "badge badge-warn";
+  if (badge === "fail") return "badge badge-fail";
+  return "badge badge-mono";
 }
 
 function badgeLabel(badge: InsightBadge) {
@@ -47,9 +47,9 @@ function badgeLabel(badge: InsightBadge) {
 }
 
 function trendArrow(trend?: "up" | "down" | "flat") {
-  if (trend === "up") return <span style={{ color: "var(--dp-emerald)" }}>▲ trending up</span>;
-  if (trend === "down") return <span style={{ color: "var(--dp-rose)" }}>▼ trending down</span>;
-  if (trend === "flat") return <span style={{ color: "var(--dp-text-3)" }}>▬ flat</span>;
+  if (trend === "up") return <span className="text-xs font-bold font-mono text-[var(--dp-emerald)]">▲ TRENDING UP</span>;
+  if (trend === "down") return <span className="text-xs font-bold font-mono text-[var(--dp-rose)]">▼ TRENDING DOWN</span>;
+  if (trend === "flat") return <span className="text-xs font-bold font-mono text-[var(--dp-text-3)]">▬ STABLE</span>;
   return null;
 }
 
@@ -102,11 +102,10 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
 
   if (!activeRepoId) {
     return (
-      <section className="surface-card p-8 anim-slide-up text-center">
-        <h2 className="text-lg font-semibold text-[var(--dp-text)]">Pick a repository to get answers</h2>
+      <section className="surface-card p-8 anim-slide-up text-center border border-[var(--dp-border)]">
+        <h2 className="text-lg font-bold text-[var(--dp-text)]">Pick a repository to get operational answers</h2>
         <p className="mt-2 text-sm text-[var(--dp-text-3)]">
-          Select a connected repository above — DevPulse will answer four operational questions about it from its
-          GitHub event stream.
+          Select a connected repository above to diagnose PR latency, stalled reviews, and ownership bottlenecks.
         </p>
       </section>
     );
@@ -116,8 +115,9 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
   const isLoading = loading[activeQuestion];
 
   return (
-    <section className="surface-card anim-slide-up overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-[var(--dp-border)] p-4 sm:flex-row sm:items-center sm:justify-between">
+    <section className="surface-card anim-slide-up overflow-hidden border border-[var(--dp-border)]">
+      {/* Top Filter Bar: Question Tabs & Window Selectors */}
+      <div className="flex flex-col gap-3 border-b border-[var(--dp-border)] bg-[var(--dp-surface-2)]/40 p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="tab-bar">
           {questionTabs.map((tab) => {
             const result = results[tab.key];
@@ -129,11 +129,12 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
                 onClick={() => setActiveQuestion(tab.key)}
                 type="button"
               >
-                {tab.label}
+                <span className="font-mono text-[10px] opacity-75">{tab.num}</span>
+                <span>{tab.label}</span>
                 {result?.badge ? (
                   <span
-                    className={badgeClass(result.badge)}
-                    style={isActive ? { background: "rgba(255,255,255,0.2)", color: "white" } : undefined}
+                    className={`${badgeClass(result.badge)} text-[10px] py-0.5 px-1.5`}
+                    style={isActive ? { background: "rgba(0,0,0,0.15)", color: "#1a1708", border: "none" } : undefined}
                   >
                     {badgeLabel(result.badge)}
                   </span>
@@ -143,79 +144,110 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
           })}
         </div>
 
-        <div className="tab-bar">
-          {windowOptions.map((days) => (
-            <button
-              className={`tab-bar__item ${windowDays === days ? "tab-bar__item--active" : ""}`}
-              key={days}
-              onClick={() => setWindowDays(days)}
-              type="button"
-            >
-              {days}d
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-mono uppercase text-[var(--dp-text-3)] font-bold">Window:</span>
+          <div className="tab-bar">
+            {windowOptions.map((days) => (
+              <button
+                className={`tab-bar__item ${windowDays === days ? "tab-bar__item--active" : ""}`}
+                key={days}
+                onClick={() => setWindowDays(days)}
+                type="button"
+              >
+                {days}d
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
+      {/* Main Verdict & Evidence Content */}
       <div className="p-6">
         {isLoading && !active ? (
-          <div className="flex flex-col gap-3">
-            <div className="skeleton h-8 w-3/4" />
-            <div className="skeleton h-4 w-1/3" />
-            <div className="skeleton mt-4 h-32 w-full" />
+          <div className="flex flex-col gap-4">
+            <div className="skeleton h-10 w-2/3" />
+            <div className="skeleton h-5 w-1/3" />
+            <div className="skeleton mt-3 h-40 w-full" />
           </div>
         ) : active ? (
-          <div className="anim-fade-in flex flex-col gap-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <p className="text-xl font-semibold leading-snug text-[var(--dp-text)] sm:text-2xl">{active.verdict}</p>
-              <div className="flex shrink-0 items-center gap-2">
-                {active.badge ? <span className={badgeClass(active.badge)}>{badgeLabel(active.badge)}</span> : null}
-                {trendArrow(active.meta.trend)}
+          <div className="anim-fade-in flex flex-col gap-6">
+            {/* Verdict Header Banner */}
+            <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="mb-1.5 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--dp-text-3)] font-semibold">
+                    <span className="h-2 w-2 rounded-full bg-[var(--dp-accent)]" />
+                    OPERATIONAL VERDICT
+                  </div>
+                  <h3 className="text-xl font-bold leading-snug text-[var(--dp-text)] sm:text-2xl">
+                    {active.verdict}
+                  </h3>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-3">
+                  {active.badge ? (
+                    <span className={`${badgeClass(active.badge)} text-xs px-3 py-1`}>
+                      {badgeLabel(active.badge)}
+                    </span>
+                  ) : null}
+                  {trendArrow(active.meta.trend)}
+                </div>
               </div>
             </div>
 
-            {active.evidence.rows.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-[var(--dp-border-subtle)]">
-                <table className="w-full min-w-[480px] border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-[var(--dp-border-subtle)] bg-[var(--dp-surface-2)] text-left text-xs uppercase tracking-wide text-[var(--dp-text-3)]">
-                      {active.evidence.columns.map((column) => (
-                        <th className="px-3 py-2 font-medium" key={column}>
-                          {column}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {active.evidence.rows.map((row, rowIdx) => (
-                      <tr
-                        className="border-b border-[var(--dp-border-subtle)] last:border-0 hover:bg-[var(--dp-surface-2)]"
-                        key={rowIdx}
-                      >
-                        {row.map((cell, cellIdx) => (
-                          <td className="px-3 py-2 text-[var(--dp-text-2)]" key={cellIdx}>
-                            {cell}
-                          </td>
+            {/* Evidence Data Table */}
+            <div>
+              <div className="mb-2 flex items-center justify-between font-mono text-xs text-[var(--dp-text-3)]">
+                <span className="font-bold uppercase tracking-wider text-[var(--dp-text-2)]">Evidence Data Stream</span>
+                <span>{active.evidence.rows.length} rows</span>
+              </div>
+
+              {active.evidence.rows.length > 0 ? (
+                <div className="overflow-x-auto rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)]">
+                  <table className="w-full min-w-[500px] border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--dp-border)] bg-[var(--dp-surface-2)] text-left font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--dp-text-2)]">
+                        {active.evidence.columns.map((column) => (
+                          <th className="px-4 py-2.5" key={column}>
+                            {column}
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] px-4 py-6 text-center text-sm text-[var(--dp-text-3)]">
-                {active.meta.excluded ? `Not enough data yet — ${active.meta.excluded}.` : "No evidence rows for this window."}
-              </p>
-            )}
+                    </thead>
+                    <tbody className="divide-y divide-[var(--dp-border-subtle)] font-mono text-xs">
+                      {active.evidence.rows.map((row, rowIdx) => (
+                        <tr
+                          className="hover:bg-[var(--dp-surface-2)]/60 transition-colors"
+                          key={rowIdx}
+                        >
+                          {row.map((cell, cellIdx) => (
+                            <td className="px-4 py-3 text-[var(--dp-text)]" key={cellIdx}>
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface-2)]/30 px-4 py-8 text-center text-sm text-[var(--dp-text-3)]">
+                  {active.meta.excluded ? `Not enough data yet — ${active.meta.excluded}.` : "No evidence rows for this window."}
+                </div>
+              )}
+            </div>
 
-            <p className="text-[10px] text-[var(--dp-text-3)]">
-              window: {active.meta.windowDays}d · sample size: {active.meta.sampleSize}
-              {active.meta.excluded ? ` · excluded: ${active.meta.excluded}` : ""} · computed{" "}
-              {new Date(active.meta.computedAt).toLocaleTimeString()}
-            </p>
+            {/* Metadata Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--dp-border-subtle)] pt-4 font-mono text-[11px] text-[var(--dp-text-3)]">
+              <span>
+                Window: <strong>{active.meta.windowDays}d</strong> · Sample Size: <strong>{active.meta.sampleSize}</strong>
+                {active.meta.excluded ? ` · Excluded: ${active.meta.excluded}` : ""}
+              </span>
+              <span>Computed at {new Date(active.meta.computedAt).toLocaleTimeString()}</span>
+            </div>
           </div>
         ) : error ? (
-          <p className="text-center text-sm text-[var(--dp-rose)]">{error}</p>
+          <p className="text-center text-sm text-[var(--dp-rose)] font-semibold">{error}</p>
         ) : null}
       </div>
     </section>

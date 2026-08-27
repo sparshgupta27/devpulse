@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 type Theme = "light" | "dark";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const stored = localStorage.getItem("devpulse-theme") as Theme | null;
-    const initial = stored ?? "dark";
+    const initial = stored ?? "light";
     setTheme(initial);
     document.documentElement.setAttribute("data-theme", initial);
   }, []);
@@ -21,16 +23,21 @@ export function ThemeToggle() {
     localStorage.setItem("devpulse-theme", next);
   }
 
+  if (!mounted) {
+    return <div className="h-8 w-8 rounded-lg border border-[var(--dp-border)]" />;
+  }
+
   return (
     <button
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] transition-all duration-300 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)]"
+      className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] shadow-sm transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] hover:shadow"
       onClick={toggle}
+      title={`Toggle theme (currently ${theme})`}
       type="button"
     >
       {theme === "dark" ? (
         <svg
-          className="h-[18px] w-[18px] transition-transform duration-300"
+          className="h-4 w-4 transition-transform duration-300 hover:rotate-45"
           fill="none"
           stroke="currentColor"
           strokeLinecap="round"
@@ -43,7 +50,7 @@ export function ThemeToggle() {
         </svg>
       ) : (
         <svg
-          className="h-[18px] w-[18px] transition-transform duration-300"
+          className="h-4 w-4 transition-transform duration-300 hover:-rotate-12"
           fill="none"
           stroke="currentColor"
           strokeLinecap="round"

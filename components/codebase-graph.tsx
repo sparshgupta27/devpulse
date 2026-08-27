@@ -68,8 +68,8 @@ type GraphNode = {
 type GraphEdgeRaw = { source: string; target: string; circular: boolean };
 type GraphResponse = { nodes: GraphNode[]; edges: GraphEdgeRaw[]; truncated: boolean; error?: string };
 
-const folderPalette = ["#3b82f6", "#64748b", "#2563eb", "#0ea5e9", "#94a3b8", "#1d4ed8", "#475569", "#7dd3fc"];
-const circularColor = "#e11d48";
+const folderPalette = ["#e59b22", "#475569", "#d97706", "#2563eb", "#64748b", "#b45309", "#0284c7", "#ca8a04"];
+const circularColor = "#be123c";
 const nodeWidth = 190;
 const nodeHeight = 38;
 const folderNodeWidth = 168;
@@ -85,9 +85,9 @@ function colorForFolder(folder: string, folders: string[]): string {
 function churnBackground(churn: number, maxChurn: number): string {
   if (churn <= 0 || maxChurn <= 0) return "var(--dp-surface)";
   const ratio = Math.min(churn / maxChurn, 1);
-  if (ratio < 0.34) return `rgba(59, 130, 246, ${(0.1 + ratio * 0.35).toFixed(2)})`;
-  if (ratio < 0.67) return `rgba(217, 119, 6, ${(0.14 + ratio * 0.3).toFixed(2)})`;
-  return `rgba(225, 29, 72, ${(0.16 + ratio * 0.32).toFixed(2)})`;
+  if (ratio < 0.34) return `rgba(229, 155, 34, ${(0.1 + ratio * 0.3).toFixed(2)})`;
+  if (ratio < 0.67) return `rgba(180, 83, 9, ${(0.14 + ratio * 0.3).toFixed(2)})`;
+  return `rgba(190, 18, 60, ${(0.16 + ratio * 0.32).toFixed(2)})`;
 }
 
 function layoutGraph(nodes: Node[], edges: Edge[]): Node[] {
@@ -343,11 +343,11 @@ function CodebaseGraphInner({ activeRepoId }: { activeRepoId: string | null }) {
   const selectedFile = useMemo(() => rawNodes.find((node) => node.id === selectedId) ?? null, [rawNodes, selectedId]);
 
   return (
-    <section className="surface-card p-5 anim-slide-up">
+    <section className="surface-card p-6 anim-slide-up border border-[var(--dp-border)]">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--dp-surface-2)]">
-            <svg className="h-5 w-5 text-[var(--dp-text-2)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-surface-2)] border border-[var(--dp-border)] text-[var(--dp-text)]">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
               <circle cx="6" cy="6" r="2.5" />
               <circle cx="6" cy="18" r="2.5" />
               <circle cx="18" cy="12" r="2.5" />
@@ -355,22 +355,22 @@ function CodebaseGraphInner({ activeRepoId }: { activeRepoId: string | null }) {
             </svg>
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[var(--dp-text)]">Codebase Structure Graph</h2>
-            <p className="text-xs text-[var(--dp-text-3)]">{status}</p>
+            <h2 className="text-base font-bold text-[var(--dp-text)]">Codebase Structure Graph</h2>
+            <p className="font-mono text-xs text-[var(--dp-text-3)]">{status}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {hasLoaded && folders.length > 0 ? (
             <>
               <button
-                className="w-fit rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-2 text-xs font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)]"
+                className="btn-secondary text-xs"
                 onClick={() => setExpandedFolders(new Set(folders))}
                 type="button"
               >
                 Expand all
               </button>
               <button
-                className="w-fit rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-2 text-xs font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)]"
+                className="btn-secondary text-xs"
                 onClick={() => setExpandedFolders(new Set())}
                 type="button"
               >
@@ -379,7 +379,7 @@ function CodebaseGraphInner({ activeRepoId }: { activeRepoId: string | null }) {
             </>
           ) : null}
           <button
-            className="w-fit rounded-xl bg-[var(--dp-accent)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary text-xs disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isLoading || !activeRepoId}
             onClick={loadGraph}
             type="button"

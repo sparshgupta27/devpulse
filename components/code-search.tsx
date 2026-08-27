@@ -22,7 +22,8 @@ type Exchange = {
 const suggestedQuestions = [
   "Where is authentication handled?",
   "How does the webhook ingestion work?",
-  "What does the caching layer do?"
+  "What does the caching layer do?",
+  "How is review latency calculated?"
 ];
 
 export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
@@ -100,7 +101,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           setStatus(`Indexing codebase... ${statusData.chunks} chunks ready`);
         }
       } catch {
-        // Transient network/dev-reload hiccup - the next tick will retry.
+        // Retry next tick
       }
     }, 2000);
   }
@@ -138,7 +139,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
 
     setIsSearching(true);
     setQuery("");
-    setStatus("Searching indexed code...");
+    setStatus("Searching indexed code chunks...");
 
     try {
       const response = await fetch("/api/codebase/search", {
@@ -173,22 +174,27 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   }
 
   return (
-    <section className="surface-card anim-slide-up flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--dp-border-subtle)] p-4">
+    <section className="surface-card anim-slide-up flex flex-col overflow-hidden border border-[var(--dp-border)]">
+      {/* Top Header & Status Bar */}
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--dp-border)] bg-[var(--dp-surface-2)]/40 p-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--dp-surface-2)]">
-            <svg className="h-5 w-5 text-[var(--dp-text-2)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-surface-2)] border border-[var(--dp-border)] text-[var(--dp-text)]">
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
               <rect height="16" rx="2" width="18" x="3" y="4" />
               <path d="m8 10 2 2-2 2M13 14h3" />
             </svg>
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-[var(--dp-text)]">Code Chat</h2>
-            <p className="truncate text-xs text-[var(--dp-text-3)]">{status}</p>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold text-[var(--dp-text)]">Codebase Intelligence Q&amp;A</h2>
+              <span className="badge badge-mono text-[10px]">AST Grounded</span>
+            </div>
+            <p className="truncate font-mono text-xs text-[var(--dp-text-3)]">{status}</p>
           </div>
         </div>
+
         <button
-          className="shrink-0 rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3.5 py-2 text-xs font-medium text-[var(--dp-text-2)] transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-secondary text-xs shrink-0"
           disabled={isIndexing}
           onClick={indexCodebase}
           type="button"
@@ -197,28 +203,34 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         </button>
       </div>
 
-      <div className="chat-thread px-4 py-4" ref={threadRef}>
+      {/* Main Conversation / Transcript Area */}
+      <div className="chat-thread canvas-grid-subtle p-6" ref={threadRef}>
         {exchanges.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 py-8 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--dp-surface-2)]">
-              <svg className="h-6 w-6 text-[var(--dp-text-3)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
+          <div className="my-auto flex flex-col items-center justify-center gap-4 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dp-surface)] border border-[var(--dp-border)] shadow-sm">
+              <svg className="h-6 w-6 text-[var(--dp-accent)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
                 <rect height="16" rx="2" width="18" x="3" y="4" />
                 <path d="m8 10 2 2-2 2M13 14h3" />
               </svg>
             </div>
-            <p className="max-w-sm text-sm text-[var(--dp-text-3)]">
-              Ask anything about this codebase — answers are grounded in indexed source with file:line citations.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="max-w-md">
+              <p className="font-bold text-sm text-[var(--dp-text)]">Ask anything about this codebase</p>
+              <p className="mt-1 text-xs text-[var(--dp-text-3)]">
+                Answers are grounded in indexed AST code chunks with exact file, line number, and function citations.
+              </p>
+            </div>
+
+            {/* Quick Suggestion Sticky Chips */}
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
               {suggestedQuestions.map((suggestion) => (
                 <button
-                  className="rounded-full border border-[var(--dp-border)] px-3 py-1.5 text-xs text-[var(--dp-text-2)] transition-colors duration-150 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-1.5 font-mono text-xs text-[var(--dp-text-2)] shadow-sm transition-all hover:border-[var(--dp-accent)] hover:bg-[var(--dp-ochre-bg)] hover:text-[var(--dp-text)] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={isSearching || !activeRepoId}
                   key={suggestion}
                   onClick={() => searchCode(suggestion)}
                   type="button"
                 >
-                  {suggestion}
+                  💬 {suggestion}
                 </button>
               ))}
             </div>
@@ -227,21 +239,22 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           exchanges.map((exchange) => (
             <div className="qa-entry anim-slide-up" key={exchange.id}>
               <p className="qa-question">{exchange.query}</p>
-              <div className="qa-answer">
-                {exchange.answer || "No grounded answer found for this question."}
+              <div className="qa-answer shadow-sm">
+                <div className="text-[var(--dp-text)] leading-relaxed font-sans">{exchange.answer || "No grounded answer found for this question."}</div>
                 {exchange.sources.length > 0 ? (
-                  <div className="mt-3 flex flex-col gap-1.5 border-t border-[var(--dp-border)] pt-3">
+                  <div className="mt-4 flex flex-col gap-2 border-t border-[var(--dp-border)] pt-3 font-mono">
+                    <span className="text-[10px] uppercase font-bold text-[var(--dp-text-3)]">Grounded Citations</span>
                     {exchange.sources.map((source) => (
                       <div
-                        className="flex items-center justify-between gap-3 text-xs text-[var(--dp-text-3)]"
+                        className="flex items-center justify-between gap-3 rounded-md bg-[var(--dp-surface)] border border-[var(--dp-border-subtle)] px-3 py-1.5 text-xs text-[var(--dp-text-2)]"
                         key={source.id}
                       >
-                        <span className="truncate" style={{ fontFamily: "var(--font-mono), monospace" }}>
-                          {source.filePath}:{source.startLine}-{source.endLine}
+                        <span className="truncate">
+                          📄 {source.filePath}:{source.startLine}-{source.endLine}
                           {source.functionName ? ` (${source.functionName})` : ""}
                         </span>
-                        <span className="shrink-0 rounded bg-[var(--dp-surface-3)] px-1.5 py-0.5 font-medium">
-                          {source.similarity}%
+                        <span className="shrink-0 rounded bg-[var(--dp-surface-2)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--dp-accent)]">
+                          {source.similarity}% match
                         </span>
                       </div>
                     ))}
@@ -251,18 +264,19 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             </div>
           ))
         )}
+
         {isSearching ? (
-          <div className="qa-answer flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "0ms" }} />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "120ms" }} />
-            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--dp-text-3)]" style={{ animationDelay: "240ms" }} />
+          <div className="qa-answer flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--dp-accent)]" />
+            <span className="text-xs font-mono text-[var(--dp-text-2)]">Reading AST index and formulating grounded response...</span>
           </div>
         ) : null}
       </div>
 
-      <div className="flex gap-2 border-t border-[var(--dp-border)] p-3">
+      {/* Search Input Bar */}
+      <div className="flex gap-2.5 border-t border-[var(--dp-border)] bg-[var(--dp-surface)] p-4">
         <input
-          className="min-h-10 flex-1 rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--dp-accent)]"
+          className="min-h-10 flex-1 rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 px-4 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-accent)] focus:bg-[var(--dp-surface)] focus:outline-none"
           disabled={isSearching}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -270,16 +284,16 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
               searchCode();
             }
           }}
-          placeholder="Ask about this codebase..."
+          placeholder="Ask a question about authentication, controllers, database models..."
           value={query}
         />
         <button
-          className="w-fit rounded-xl bg-[var(--dp-accent)] px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary text-xs shrink-0"
           disabled={isSearching}
           onClick={() => searchCode()}
           type="button"
         >
-          {isSearching ? "Asking..." : "Ask"}
+          {isSearching ? "Thinking..." : "Ask Question"}
         </button>
       </div>
     </section>
