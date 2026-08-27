@@ -26,14 +26,29 @@ const suggestedQuestions = [
   "How is review latency calculated?"
 ];
 
+const INDEXING_QUIPS = [
+  "Dissecting AST syntax trees & function nodes...",
+  "Teaching the AI how your codebase actually works...",
+  "Reading your nested if-statements with deep concern...",
+  "Vectorizing code chunks (pretending there are no console.logs)...",
+  "Searching for that one 'any' type you swore was temporary...",
+  "Generating embeddings with Gemini & Groq...",
+  "Mapping dependency imports and function signatures...",
+  "Consulting the compiler gods for clean token embeddings...",
+  "Almost done: making sure no merge conflict markers survived..."
+];
+
 export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const [query, setQuery] = useState("");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [status, setStatus] = useState("Index the codebase, then ask a grounded question");
   const [isSearching, setIsSearching] = useState(false);
   const [isIndexing, setIsIndexing] = useState(false);
+  const [chunkCount, setChunkCount] = useState(0);
+  const [quipIndex, setQuipIndex] = useState(0);
   const pollRef = useRef<number | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+  const quipIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   function stopPolling() {
     if (pollRef.current !== null) {
@@ -41,6 +56,21 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
       pollRef.current = null;
     }
   }
+
+  // Rotate witty sarcastic quips while indexing
+  useEffect(() => {
+    if (isIndexing) {
+      setQuipIndex((prev) => (prev + 1) % INDEXING_QUIPS.length);
+      quipIntervalRef.current = setInterval(() => {
+        setQuipIndex((prev) => (prev + 1) % INDEXING_QUIPS.length);
+      }, 2500);
+    } else {
+      if (quipIntervalRef.current) clearInterval(quipIntervalRef.current);
+    }
+    return () => {
+      if (quipIntervalRef.current) clearInterval(quipIntervalRef.current);
+    };
+  }, [isIndexing]);
 
   useEffect(() => {
     setExchanges([]);
@@ -61,7 +91,10 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         const data = (await response.json()) as { status: string; chunks: number };
         if (cancelled) return;
 
+        setChunkCount(data.chunks ?? 0);
+
         if (data.status === "complete") {
+          setIsIndexing(false);
           setStatus(`Indexed ${data.chunks} code chunks`);
         } else if (data.status === "in_progress") {
           setIsIndexing(true);
@@ -93,11 +126,18 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         const statusResponse = await fetch(`/api/codebase/index?repoId=${repoId}`, { cache: "no-store" });
         if (!statusResponse.ok) return;
         const statusData = (await statusResponse.json()) as { status: string; chunks: number };
+        setChunkCount(statusData.chunks ?? 0);
+
         if (statusData.status === "complete" || statusData.status === "failed") {
           stopPolling();
           setIsIndexing(false);
-          setStatus(statusData.status === "complete" ? `Indexed ${statusData.chunks} code chunks` : "Codebase indexing failed");
+          setStatus(
+            statusData.status === "complete"
+              ? `Indexed ${statusData.chunks} code chunks`
+              : "Codebase indexing failed"
+          );
         } else {
+          setIsIndexing(true);
           setStatus(`Indexing codebase... ${statusData.chunks} chunks ready`);
         }
       } catch {
@@ -173,6 +213,9 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
     startIndexing(activeRepoId);
   }
 
+  // Estimated indexing progress
+  const estimatedProgress = Math.min(Math.round((chunkCount / 80) * 85) + 10, 95);
+
   return (
     <section className="surface-card anim-slide-up flex flex-col overflow-hidden border border-[var(--dp-border)]">
       {/* Top Header & Status Bar */}
@@ -189,7 +232,9 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
               <h2 className="text-base font-bold text-[var(--dp-text)]">Codebase Intelligence Q&amp;A</h2>
               <span className="badge badge-mono text-[10px]">AST Grounded</span>
             </div>
-            <p className="truncate font-mono text-xs text-[var(--dp-text-3)]">{status}</p>
+            <p className="truncate font-mono text-xs text-[var(--dp-text-3)]">
+              {isIndexing ? INDEXING_QUIPS[quipIndex] : status}
+            </p>
           </div>
         </div>
 
@@ -199,13 +244,55 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           onClick={indexCodebase}
           type="button"
         >
-          {isIndexing ? "Indexing..." : "Re-index"}
+          {isIndexing ? (
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Indexing...
+            </span>
+          ) : (
+            "Re-index"
+          )}
         </button>
       </div>
 
       {/* Main Conversation / Transcript Area */}
-      <div className="chat-thread canvas-grid-subtle p-6" ref={threadRef}>
-        {exchanges.length === 0 ? (
+      <div className="chat-thread canvas-grid-subtle p-6 min-h-[340px]" ref={threadRef}>
+        {isIndexing && exchanges.length === 0 ? (
+          /* Live Indexing Loading Card with Sarcastic Developer Quips & Progress */
+          <div className="my-auto flex flex-col items-center justify-center py-10 text-center max-w-lg mx-auto anim-slide-up">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--dp-ochre-bg)] border border-[var(--dp-accent)]/50 shadow-md mb-4">
+              <span className="inline-block h-6 w-6 rounded-full border-2 border-[var(--dp-accent)] border-t-transparent animate-spin" />
+            </div>
+
+            <h3 className="text-base font-bold text-[var(--dp-text)] mb-1">
+              Indexing Codebase &amp; AST Structure
+            </h3>
+            
+            <p className="font-mono text-xs text-[var(--dp-accent-hover)] font-semibold mb-4 min-h-[20px] transition-all duration-300">
+              ☕ {INDEXING_QUIPS[quipIndex]}
+            </p>
+
+            {/* Progress Bar with Estimated Percentage */}
+            <div className="w-full bg-[var(--dp-surface-2)] rounded-full h-2.5 p-0.5 border border-[var(--dp-border)] mb-3 overflow-hidden">
+              <div
+                className="bg-gradient-to-r from-[var(--dp-accent)] to-[var(--dp-amber)] h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${estimatedProgress}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between w-full text-[11px] font-mono text-[var(--dp-text-3)]">
+              <span>{chunkCount} chunks generated</span>
+              <span className="font-bold text-[var(--dp-text-2)]">{estimatedProgress}% ready</span>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 text-xs text-[var(--dp-text-2)] text-left w-full shadow-sm">
+              <p className="font-semibold text-[var(--dp-text)] mb-1">💡 What happens during indexing?</p>
+              <p className="text-[11px] text-[var(--dp-text-3)] leading-relaxed">
+                DevPulse recursively extracts functions, classes, and types from your repository, calculates semantic vector embeddings via Gemini, and stores them in pgvector for instant source-grounded answers.
+              </p>
+            </div>
+          </div>
+        ) : exchanges.length === 0 ? (
           <div className="my-auto flex flex-col items-center justify-center gap-4 py-12 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--dp-surface)] border border-[var(--dp-border)] shadow-sm">
               <svg className="h-6 w-6 text-[var(--dp-accent)]" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24">
@@ -277,23 +364,23 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
       <div className="flex gap-2.5 border-t border-[var(--dp-border)] bg-[var(--dp-surface)] p-4">
         <input
           className="min-h-10 flex-1 rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 px-4 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-accent)] focus:bg-[var(--dp-surface)] focus:outline-none"
-          disabled={isSearching}
+          disabled={isSearching || isIndexing}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               searchCode();
             }
           }}
-          placeholder="Ask a question about authentication, controllers, database models..."
+          placeholder={isIndexing ? "Indexing in progress... Q&A unlocks shortly" : "Ask a question about authentication, controllers, database models..."}
           value={query}
         />
         <button
-          className="btn-primary text-xs shrink-0"
-          disabled={isSearching}
+          className="btn-primary text-xs shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          disabled={isSearching || isIndexing}
           onClick={() => searchCode()}
           type="button"
         >
-          {isSearching ? "Thinking..." : "Ask Question"}
+          {isSearching ? "Thinking..." : isIndexing ? "Indexing..." : "Ask Question"}
         </button>
       </div>
     </section>
