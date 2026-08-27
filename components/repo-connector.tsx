@@ -310,18 +310,63 @@ export function RepoConnector() {
             </button>
           </div>
 
-          {backfillStatus && backfillStatus.status !== "complete" ? (
-            <div className="mt-2 lg:col-span-2 rounded-xl border border-[var(--dp-accent)] bg-[var(--dp-ochre-bg)] px-4 py-3 text-xs text-[var(--dp-text)]">
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-semibold">
-                  {backfillStatus.status === "failed" ? "History import failed" : "Importing recent GitHub stream (90 days)..."}
-                </span>
-                <span className="font-mono text-[11px] text-[var(--dp-text-2)]">
-                  {backfillStatus.pullRequests} PRs · {backfillStatus.fileChanges} file changes
-                </span>
+          {backfillStatus && backfillStatus.status !== "complete" ? (() => {
+            const isFailed = backfillStatus.status === "failed";
+            // Estimate progress: PRs import is ~30%, file changes ~70%
+            // Use logarithmic curve so progress feels natural
+            const prProgress = Math.min(backfillStatus.pullRequests / 20, 1) * 30;
+            const fileProgress = Math.min(backfillStatus.fileChanges / 400, 1) * 65;
+            const rawPercent = isFailed ? 100 : Math.min(prProgress + fileProgress, 95);
+            const percent = Math.round(rawPercent);
+
+            return (
+              <div className="mt-2 lg:col-span-2 rounded-xl border border-[var(--dp-accent)] bg-[var(--dp-ochre-bg)] px-4 py-3.5 text-xs text-[var(--dp-text)]">
+                <div className="flex items-center justify-between gap-3 mb-2.5">
+                  <span className="font-semibold flex items-center gap-2">
+                    {isFailed ? (
+                      <span className="text-[var(--dp-rose)]">✗ History import failed</span>
+                    ) : (
+                      <>
+                        <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-[var(--dp-accent)] border-t-transparent animate-spin" />
+                        Importing recent GitHub stream (90 days)…
+                      </>
+                    )}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--dp-text-2)] tabular-nums">
+                    {percent}%
+                  </span>
+                </div>
+
+                {/* Progress bar */}
+                <div className="relative h-2 w-full rounded-full bg-[var(--dp-border)] overflow-hidden">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-full transition-all duration-700 ease-out"
+                    style={{
+                      width: `${percent}%`,
+                      background: isFailed
+                        ? "var(--dp-rose)"
+                        : "linear-gradient(90deg, var(--dp-accent), var(--dp-amber))"
+                    }}
+                  />
+                  {!isFailed && percent < 95 && (
+                    <div
+                      className="absolute inset-y-0 rounded-full opacity-40 animate-pulse"
+                      style={{
+                        left: `${Math.max(percent - 8, 0)}%`,
+                        width: "8%",
+                        background: "var(--dp-accent)"
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between mt-2 text-[11px] text-[var(--dp-text-3)] font-mono">
+                  <span>{backfillStatus.pullRequests} PRs imported</span>
+                  <span>{backfillStatus.fileChanges} file changes</span>
+                </div>
               </div>
-            </div>
-          ) : null}
+            );
+          })() : null}
         </div>
       ) : null}
     </section>
