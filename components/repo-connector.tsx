@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 type SessionResponse = {
@@ -26,6 +26,20 @@ type GitHubConfigResponse = {
   callbackUrl: string;
 };
 
+const SARCASTIC_LOADING_QUIPS = [
+  "Negotiating with GitHub's Octocat...",
+  "Counting all the TODO comments you swore you'd fix...",
+  "Searching for that one commit titled 'fixed stuff'...",
+  "Untangling git rebase history (no judgment here)...",
+  "Consulting Stack Overflow for moral support...",
+  "Bribing GitHub's rate limiter with virtual coffee...",
+  "Wondering why there are 14 branches named 'final-fix-v2'...",
+  "Blaming git blame for everything...",
+  "Fetching commits faster than your last build failed...",
+  "Auditing code: 99% bugs, 1% pure confidence...",
+  "Praising the compiler gods for safe passage..."
+];
+
 export function RepoConnector() {
   const router = useRouter();
   const [session, setSession] = useState<SessionResponse | null>(null);
@@ -37,11 +51,31 @@ export function RepoConnector() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnectingRepo, setIsConnectingRepo] = useState(false);
+  const [quipIndex, setQuipIndex] = useState(0);
   const [backfillStatus, setBackfillStatus] = useState<{
     status: string;
     fileChanges: number;
     pullRequests: number;
   } | null>(null);
+
+  const quipIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Rotate witty sarcastic quips while loading
+  useEffect(() => {
+    if (isLoadingRepos || isConnectingRepo) {
+      setQuipIndex((prev) => (prev + 1) % SARCASTIC_LOADING_QUIPS.length);
+      quipIntervalRef.current = setInterval(() => {
+        setQuipIndex((prev) => (prev + 1) % SARCASTIC_LOADING_QUIPS.length);
+      }, 2500);
+    } else {
+      if (quipIntervalRef.current) {
+        clearInterval(quipIntervalRef.current);
+      }
+    }
+    return () => {
+      if (quipIntervalRef.current) clearInterval(quipIntervalRef.current);
+    };
+  }, [isLoadingRepos, isConnectingRepo]);
 
   useEffect(() => {
     // Check URL parameters for auth feedback
@@ -211,7 +245,11 @@ export function RepoConnector() {
               <h2 className="text-base font-bold text-[var(--dp-text)]">GitHub Stream Integration</h2>
               <span className={`inline-block h-2 w-2 rounded-full ${session?.authenticated ? "bg-[var(--dp-emerald)]" : "bg-[var(--dp-amber)]"}`} />
             </div>
-            <p className="text-xs text-[var(--dp-text-3)] font-mono">{status}</p>
+            <p className="text-xs text-[var(--dp-text-3)] font-mono">
+              {isLoadingRepos || isConnectingRepo
+                ? SARCASTIC_LOADING_QUIPS[quipIndex]
+                : status}
+            </p>
           </div>
         </div>
 
@@ -284,7 +322,14 @@ export function RepoConnector() {
               onClick={loadRepos}
               type="button"
             >
-              {isLoadingRepos ? "Loading..." : "Load repos"}
+              {isLoadingRepos ? (
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Loading...
+                </span>
+              ) : (
+                "Load repos"
+              )}
             </button>
 
             <select
@@ -310,10 +355,21 @@ export function RepoConnector() {
             </button>
           </div>
 
+          {/* Sarcastic loading banner when fetching repos */}
+          {isLoadingRepos && (
+            <div className="lg:col-span-2 rounded-xl border border-[var(--dp-accent)]/40 bg-[var(--dp-ochre-bg)] px-4 py-2.5 text-xs text-[var(--dp-text)] anim-slide-up flex items-center gap-2.5">
+              <span className="text-base">☕</span>
+              <div className="flex-1">
+                <span className="font-semibold text-[var(--dp-accent-hover)] font-mono">
+                  {SARCASTIC_LOADING_QUIPS[quipIndex]}
+                </span>
+                <p className="text-[11px] text-[var(--dp-text-3)]">Fetching your public &amp; private repositories from GitHub.</p>
+              </div>
+            </div>
+          )}
+
           {backfillStatus && backfillStatus.status !== "complete" ? (() => {
             const isFailed = backfillStatus.status === "failed";
-            // Estimate progress: PRs import is ~30%, file changes ~70%
-            // Use logarithmic curve so progress feels natural
             const prProgress = Math.min(backfillStatus.pullRequests / 20, 1) * 30;
             const fileProgress = Math.min(backfillStatus.fileChanges / 400, 1) * 65;
             const rawPercent = isFailed ? 100 : Math.min(prProgress + fileProgress, 95);
@@ -328,7 +384,7 @@ export function RepoConnector() {
                     ) : (
                       <>
                         <span className="inline-block h-3.5 w-3.5 rounded-full border-2 border-[var(--dp-accent)] border-t-transparent animate-spin" />
-                        Importing recent GitHub stream (90 days)…
+                        {SARCASTIC_LOADING_QUIPS[quipIndex]}
                       </>
                     )}
                   </span>
