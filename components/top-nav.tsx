@@ -7,17 +7,16 @@ import { RepoSwitcher } from "@/components/repo-switcher";
 export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null; subtitle?: string }) {
   return (
     <header
-      className="sticky top-0 z-50 border-b border-[var(--dp-border)] backdrop-blur-md transition-colors"
-      style={{ backgroundColor: "rgba(var(--dp-surface), 0.85)" }}
+      className="sticky top-0 z-50 border-b border-[var(--dp-border)] backdrop-blur-md transition-colors bg-[var(--dp-surface)]"
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
         {/* Brand Logo & Name */}
-        <Link className="group flex items-center gap-3" href="/">
+        <Link className="group flex items-center gap-2.5" href="/">
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-accent)] text-[#1a1708] shadow-sm transition-transform group-hover:scale-105"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-accent)] text-[#1a1608] shadow-sm transition-transform group-hover:scale-105"
           >
             <svg
-              className="h-4.5 w-4.5 shrink-0"
+              className="h-4 w-4 shrink-0"
               fill="none"
               stroke="currentColor"
               strokeLinecap="round"
@@ -30,8 +29,8 @@ export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight text-[var(--dp-text)]">
-              devpulse<span className="text-[var(--dp-accent)]">.</span>
+            <span className="text-lg font-bold tracking-tight text-[var(--dp-text)] font-sans">
+              devpulse
             </span>
             {subtitle ? (
               <span className="hidden text-xs text-[var(--dp-text-3)] md:inline-block">
@@ -42,23 +41,26 @@ export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null
         </Link>
 
         {/* Navigation & Controls */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          <nav className="hidden items-center gap-5 text-xs font-semibold uppercase tracking-wider text-[var(--dp-text-2)] md:flex">
+        <div className="flex items-center gap-3 sm:gap-6">
+          <nav className="hidden items-center gap-6 text-xs font-semibold text-[var(--dp-text-2)] md:flex">
             <Link
-              className="transition-colors hover:text-[var(--dp-text)]"
+              className="relative flex flex-col items-center transition-colors hover:text-[var(--dp-text)] font-medium"
               href="/"
             >
-              Workspaces
+              <span>Workspaces</span>
+              {/* Golden active dot matching reference */}
+              {!activeRepoId ? (
+                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)]" />
+              ) : null}
             </Link>
             {activeRepoId ? (
-              <>
-                <Link
-                  className="transition-colors hover:text-[var(--dp-text)]"
-                  href={`/repo/${activeRepoId}`}
-                >
-                  Insights
-                </Link>
-              </>
+              <Link
+                className="relative flex flex-col items-center transition-colors hover:text-[var(--dp-text)] font-medium"
+                href={`/repo/${activeRepoId}`}
+              >
+                <span>Insights</span>
+                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)]" />
+              </Link>
             ) : null}
           </nav>
 
@@ -69,7 +71,7 @@ export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null
           <ThemeToggle />
 
           <a
-            className="btn-primary hidden text-xs font-semibold sm:inline-flex"
+            className="btn-primary text-xs font-semibold"
             href="/#github-connection"
           >
             Connect

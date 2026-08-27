@@ -3,30 +3,32 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════
-   DevPulse Design System — Warm Editorial Theme
+   DevPulse Design System — Pleurat Editorial Theme
    ═══════════════════════════════════════════ */
 
 :root {
-  /* Warm cream editorial canvas */
-  --dp-bg: #f8f6f0;
+  /* Exact warm sand & linen canvas from reference */
+  --dp-bg: #f6f4eb;
   --dp-surface: #ffffff;
-  --dp-surface-2: #f2eee5;
-  --dp-surface-3: #e6e0d4;
-  --dp-border: #e3ddd2;
-  --dp-border-subtle: #ebe6dc;
+  --dp-surface-2: #f3efe5;
+  --dp-surface-3: #e8e3d5;
+  --dp-border: #e4ded0;
+  --dp-border-subtle: #ece7db;
   
-  /* High contrast graphite typography */
-  --dp-text: #161618;
-  --dp-text-2: #4a4a52;
-  --dp-text-3: #8a8992;
+  /* Typography tones from reference */
+  --dp-text: #161513;
+  --dp-text-2: #54504a;
+  --dp-text-3: #8e887d;
+  --dp-text-muted-headline: #7e7971;
   
-  /* Signature warm ochre gold */
-  --dp-accent: #e59b22;
-  --dp-accent-hover: #d08714;
-  --dp-accent-light: rgba(229, 155, 34, 0.12);
+  /* Signature golden mustard ochre from reference (#DE9827 / #E39F2B) */
+  --dp-accent: #de9827;
+  --dp-accent-hover: #c98419;
+  --dp-accent-light: rgba(222, 152, 39, 0.14);
   --dp-accent-2: #c67b0d;
-  --dp-ochre: #e59b22;
-  --dp-ochre-bg: #fef7ec;
+  --dp-ochre: #de9827;
+  --dp-ochre-ribbon: #e39f2b;
+  --dp-ochre-bg: #fdf5e8;
   
   /* Semantic state colors */
   --dp-emerald: #15803d;
@@ -37,12 +39,12 @@
   --dp-rose-bg: rgba(190, 18, 60, 0.08);
   
   /* Canvas dot pattern */
-  --dp-canvas-dot: #d8d2c4;
+  --dp-canvas-dot: #d8d0be;
   
   /* Shadows & Radius */
-  --dp-shadow-sm: 0 1px 2px rgba(22, 22, 24, 0.04);
-  --dp-shadow: 0 1px 3px rgba(22, 22, 24, 0.06), 0 1px 2px rgba(22, 22, 24, 0.04);
-  --dp-shadow-lg: 0 10px 25px -5px rgba(22, 22, 24, 0.08), 0 8px 10px -6px rgba(22, 22, 24, 0.04);
+  --dp-shadow-sm: 0 1px 2px rgba(22, 21, 19, 0.04);
+  --dp-shadow: 0 1px 3px rgba(22, 21, 19, 0.06), 0 1px 2px rgba(22, 21, 19, 0.04);
+  --dp-shadow-lg: 0 12px 28px -6px rgba(22, 21, 19, 0.08), 0 8px 10px -6px rgba(22, 21, 19, 0.04);
   --dp-card-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.03);
   
   --dp-radius: 12px;
@@ -52,23 +54,25 @@
 
 [data-theme="dark"] {
   /* Warm graphite dark mode */
-  --dp-bg: #121215;
-  --dp-surface: #18181d;
-  --dp-surface-2: #212127;
-  --dp-surface-3: #2a2a34;
+  --dp-bg: #131215;
+  --dp-surface: #19181d;
+  --dp-surface-2: #222128;
+  --dp-surface-3: #2c2b35;
   --dp-border: rgba(255, 255, 255, 0.09);
   --dp-border-subtle: rgba(255, 255, 255, 0.05);
   
-  --dp-text: #f0f0f2;
-  --dp-text-2: #a4a4af;
-  --dp-text-3: #71717c;
+  --dp-text: #f1f0f4;
+  --dp-text-2: #a5a3af;
+  --dp-text-3: #75737f;
+  --dp-text-muted-headline: #9896a2;
   
-  --dp-accent: #f59e0b;
-  --dp-accent-hover: #d97706;
-  --dp-accent-light: rgba(245, 158, 11, 0.16);
-  --dp-accent-2: #b45309;
-  --dp-ochre: #f59e0b;
-  --dp-ochre-bg: rgba(245, 158, 11, 0.12);
+  --dp-accent: #e5a128;
+  --dp-accent-hover: #cf8c16;
+  --dp-accent-light: rgba(229, 161, 40, 0.16);
+  --dp-accent-2: #b8740a;
+  --dp-ochre: #e5a128;
+  --dp-ochre-ribbon: #e5a128;
+  --dp-ochre-bg: rgba(229, 161, 40, 0.12);
   
   --dp-emerald: #10b981;
   --dp-emerald-bg: rgba(16, 185, 129, 0.12);
@@ -77,7 +81,7 @@
   --dp-rose: #f43f5e;
   --dp-rose-bg: rgba(244, 63, 94, 0.12);
   
-  --dp-canvas-dot: rgba(255, 255, 255, 0.07);
+  --dp-canvas-dot: rgba(255, 255, 255, 0.08);
   
   --dp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --dp-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
@@ -85,7 +89,7 @@
   --dp-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
-/* ── Base Reset & Background ── */
+/* ── Base Reset & Ambient Background Curve ── */
 
 * {
   box-sizing: border-box;
@@ -96,9 +100,10 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--dp-bg);
+  /* Elegant ambient mustard ochre wave curve matching reference artwork */
   background-image: 
-    radial-gradient(circle at 10% 0%, rgba(229, 155, 34, 0.04) 0%, transparent 40%),
-    radial-gradient(circle at 90% 100%, rgba(229, 155, 34, 0.03) 0%, transparent 35%);
+    radial-gradient(ellipse 65% 45% at 50% -10%, rgba(222, 152, 39, 0.09) 0%, transparent 60%),
+    radial-gradient(circle at 92% 95%, rgba(222, 152, 39, 0.06) 0%, transparent 40%);
   background-attachment: fixed;
   color: var(--dp-text);
   -webkit-font-smoothing: antialiased;
@@ -112,9 +117,13 @@ button {
 /* ── Dot-Matrix Canvas Grid ── */
 
 .canvas-grid {
-  background-color: var(--dp-surface);
+  background-color: #fdfcf9;
   background-image: radial-gradient(var(--dp-canvas-dot) 1.2px, transparent 1.2px);
   background-size: 18px 18px;
+}
+
+[data-theme="dark"] .canvas-grid {
+  background-color: var(--dp-surface);
 }
 
 .canvas-grid-subtle {
@@ -125,22 +134,17 @@ button {
 /* ── Architectural Editorial Ribbon ── */
 
 .editorial-ribbon {
-  background: var(--dp-ochre);
-  color: #1a1708;
+  background: var(--dp-ochre-ribbon);
+  color: #1a1608;
   font-family: var(--font-mono), monospace;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.09em;
   padding: 8px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   text-transform: uppercase;
-}
-
-[data-theme="dark"] .editorial-ribbon {
-  background: var(--dp-ochre);
-  color: #121008;
 }
 
 /* ── Surface Cards ── */
@@ -154,7 +158,7 @@ button {
 }
 
 .surface-card:hover {
-  border-color: #cbbeaa;
+  border-color: #c9c0ae;
   box-shadow: var(--dp-shadow-lg);
 }
 
@@ -169,51 +173,54 @@ button {
   box-shadow: var(--dp-card-shadow);
 }
 
-/* ── Sticky Note Chips ── */
+/* ── Sticky Notes from Reference Image ── */
 
 .sticky-note {
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 0.8rem;
   line-height: 1.45;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
+/* Lavender Sticky Note (from reference) */
 .sticky-note-lavender {
-  background: #ede9fe;
-  color: #4338ca;
-  border-color: #ddd6fe;
+  background: #eae4f5;
+  color: #3e3758;
+  border-color: #d8cde9;
 }
 
+/* Sky/Baby Blue Sticky Note (from reference) */
 .sticky-note-sky {
-  background: #e0f2fe;
-  color: #0369a1;
-  border-color: #bae6fd;
+  background: #dbeef9;
+  color: #25485e;
+  border-color: #c0deee;
 }
 
+/* Warm Amber Sticky Note */
 .sticky-note-amber {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
+  background: #fdf1d6;
+  color: #6b4716;
+  border-color: #f3dfb2;
 }
 
 [data-theme="dark"] .sticky-note-lavender {
-  background: rgba(99, 102, 241, 0.15);
-  color: #c7d2fe;
-  border-color: rgba(99, 102, 241, 0.3);
+  background: rgba(147, 126, 189, 0.18);
+  color: #d5caf2;
+  border-color: rgba(147, 126, 189, 0.3);
 }
 
 [data-theme="dark"] .sticky-note-sky {
-  background: rgba(14, 165, 233, 0.15);
-  color: #bae6fd;
-  border-color: rgba(14, 165, 233, 0.3);
+  background: rgba(56, 149, 196, 0.18);
+  color: #c0e6f9;
+  border-color: rgba(56, 149, 196, 0.3);
 }
 
 [data-theme="dark"] .sticky-note-amber {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fde68a;
-  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(222, 152, 39, 0.18);
+  color: #fce1a8;
+  border-color: rgba(222, 152, 39, 0.3);
 }
 
 /* ── Segmented Tab Bar ── */
@@ -264,13 +271,9 @@ button {
 
 .tab-bar__item--accent.tab-bar__item--active {
   background: var(--dp-accent);
-  color: #1a1708;
+  color: #1a1608;
   font-weight: 650;
-  box-shadow: 0 2px 6px rgba(229, 155, 34, 0.25);
-}
-
-[data-theme="dark"] .tab-bar__item--accent.tab-bar__item--active {
-  color: #121008;
+  box-shadow: 0 2px 6px rgba(222, 152, 39, 0.28);
 }
 
 /* ── Badges ── */
@@ -297,7 +300,7 @@ button {
 .badge-info {
   background: var(--dp-accent-light);
   color: var(--dp-ochre);
-  border: 1px solid rgba(229, 155, 34, 0.25);
+  border: 1px solid rgba(222, 152, 39, 0.28);
 }
 
 .badge-medium,
@@ -324,7 +327,7 @@ button {
   font-size: 0.7rem;
 }
 
-/* ── Buttons ── */
+/* ── Buttons Matching Reference ── */
 
 .btn-primary {
   display: inline-flex;
@@ -332,13 +335,13 @@ button {
   justify-content: center;
   gap: 6px;
   background-color: var(--dp-accent);
-  color: #1a1708;
+  color: #1a1608;
   font-weight: 600;
   font-size: 0.875rem;
-  padding: 8px 18px;
+  padding: 9px 20px;
   border-radius: var(--dp-radius-sm);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 3px rgba(229, 155, 34, 0.2);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(222, 152, 39, 0.22);
   transition: all 0.18s ease;
   white-space: nowrap;
 }
@@ -346,7 +349,7 @@ button {
 .btn-primary:hover:not(:disabled) {
   background-color: var(--dp-accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(229, 155, 34, 0.3);
+  box-shadow: 0 3px 10px rgba(222, 152, 39, 0.32);
 }
 
 .btn-secondary {
@@ -358,7 +361,7 @@ button {
   color: var(--dp-text);
   font-weight: 550;
   font-size: 0.875rem;
-  padding: 8px 18px;
+  padding: 9px 20px;
   border-radius: var(--dp-radius-sm);
   border: 1px solid var(--dp-border);
   box-shadow: var(--dp-shadow-sm);
