@@ -11,7 +11,13 @@ type ConnectedRepo = {
   backfillStatus: string;
 };
 
-export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) {
+export function RepoSwitcher({
+  activeRepoId,
+  activeRepoFullName
+}: {
+  activeRepoId: string | null;
+  activeRepoFullName?: string;
+}) {
   const router = useRouter();
   const [repos, setRepos] = useState<ConnectedRepo[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -19,13 +25,12 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const currentRepo = repos.find((r) => r.id === activeRepoId);
-  // Show first connected repo name if none is active (home page)
   const fallbackRepo = repos.length > 0 ? repos[0] : null;
   const displayRepo = currentRepo ?? fallbackRepo;
-  const displayLabel = displayRepo
-    ? displayRepo.fullName
-    : "Select repository";
-  const isConnected = repos.length > 0;
+  const displayLabel =
+    activeRepoFullName ??
+    (displayRepo ? displayRepo.fullName : "Select repository");
+  const isConnected = Boolean(activeRepoId || repos.length > 0);
 
   useEffect(() => {
     async function loadRepos() {
@@ -43,8 +48,8 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
 
     loadRepos();
 
-    // Re-check every 10 seconds for newly connected repos
-    const interval = window.setInterval(loadRepos, 10000);
+    // Re-check every 8 seconds for newly connected repos
+    const interval = window.setInterval(loadRepos, 8000);
     return () => window.clearInterval(interval);
   }, []);
 
@@ -64,38 +69,40 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
     setIsOpen(false);
   }
 
-  if (isLoading) {
-    return null;
-  }
-
   return (
     <div className="repo-switcher" ref={dropdownRef}>
       <button
-        className="repo-switcher__trigger"
+        className="repo-switcher__trigger group transition-all duration-200 hover:border-[var(--dp-accent)]"
         id="repo-switcher-trigger"
         onClick={() => repos.length > 0 ? setIsOpen(!isOpen) : undefined}
+        title={isConnected ? `Connected: ${displayLabel}` : "No repository connected"}
         type="button"
       >
         <div
-          className="repo-switcher__indicator"
+          className="repo-switcher__indicator transition-colors duration-300"
           style={{
-            backgroundColor: isConnected ? "var(--dp-emerald)" : "var(--dp-amber)"
+            backgroundColor: isConnected ? "var(--dp-emerald)" : "var(--dp-amber)",
+            boxShadow: isConnected ? "0 0 6px rgba(16, 185, 129, 0.4)" : "none"
           }}
         />
-        <span className="repo-switcher__label">
-          {isConnected && !activeRepoId ? (
-            <span className="flex items-center gap-1.5">
-              <span className="text-[10px] text-[var(--dp-emerald)] font-semibold uppercase tracking-wider">Connected</span>
-              <span className="text-[var(--dp-text-3)]">·</span>
-              <span>{displayLabel}</span>
+        <span className="repo-switcher__label max-w-[180px] sm:max-w-[240px] truncate">
+          {isConnected ? (
+            <span className="flex items-center gap-1.5 truncate">
+              <span className="text-[10px] text-[var(--dp-emerald)] font-semibold uppercase tracking-wider shrink-0">
+                Connected
+              </span>
+              <span className="text-[var(--dp-text-3)] shrink-0">·</span>
+              <span className="truncate text-[var(--dp-text)] font-mono text-[11px]">
+                {displayLabel}
+              </span>
             </span>
           ) : (
-            displayLabel
+            <span className="text-[var(--dp-text-2)]">{displayLabel}</span>
           )}
         </span>
         {repos.length > 0 && (
           <svg
-            className={`repo-switcher__chevron ${isOpen ? "repo-switcher__chevron--open" : ""}`}
+            className={`repo-switcher__chevron transition-transform duration-200 ${isOpen ? "repo-switcher__chevron--open" : ""}`}
             fill="none"
             stroke="currentColor"
             strokeLinecap="round"
@@ -111,7 +118,10 @@ export function RepoSwitcher({ activeRepoId }: { activeRepoId: string | null }) 
       </button>
 
       {isOpen && repos.length > 0 && (
-        <div className="repo-switcher__dropdown">
+        <div className="repo-switcher__dropdown animate-in fade-in zoom-in-95 duration-150">
+          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--dp-text-3)] border-b border-[var(--dp-border-subtle)]">
+            Connected Repositories ({repos.length})
+          </div>
           {repos.map((repo) => (
             <button
               className={`repo-switcher__option ${activeRepoId === repo.id ? "repo-switcher__option--active" : ""}`}

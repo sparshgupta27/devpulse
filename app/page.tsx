@@ -2,6 +2,7 @@ import { TopNav } from "@/components/top-nav";
 import { ShowcaseCanvas } from "@/components/showcase-canvas";
 import { RepoConnector } from "@/components/repo-connector";
 import { RepoList } from "@/components/repo-list";
+import { HeroActions } from "@/components/hero-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +30,7 @@ export default function Home() {
               Grounded engineering intelligence directly from your GitHub event stream. Uncover review bottlenecks, question codebases with AST citations, and explore architecture structure.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <a className="btn-primary" href="#github-connection">
-                Connect repository ↗
-              </a>
-              <a className="btn-secondary" href="#repositories">
-                View workspaces ↗
-              </a>
-            </div>
+            <HeroActions />
           </div>
         </div>
       </section>
