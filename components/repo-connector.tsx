@@ -34,6 +34,7 @@ export function RepoConnector() {
   const [selectedRepoId, setSelectedRepoId] = useState("");
   const [, setConnectedGithubIds] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState("Checking GitHub connection...");
+  const [authError, setAuthError] = useState<string | null>(null);
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [isConnectingRepo, setIsConnectingRepo] = useState(false);
   const [backfillStatus, setBackfillStatus] = useState<{
@@ -43,6 +44,20 @@ export function RepoConnector() {
   } | null>(null);
 
   useEffect(() => {
+    // Check URL parameters for auth feedback
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const authParam = params.get("auth");
+      const reasonParam = params.get("reason");
+      if (authParam === "failed") {
+        setAuthError(
+          reasonParam
+            ? decodeURIComponent(reasonParam)
+            : "GitHub authentication was declined or callback URL mismatched."
+        );
+      }
+    }
+
     async function loadInitialState() {
       const [sessionResponse, configResponse] = await Promise.all([
         fetch("/api/auth/session"),
@@ -57,7 +72,7 @@ export function RepoConnector() {
         sessionData.authenticated
           ? "GitHub connected"
           : configData.configured
-            ? "Sign in to load repositories"
+            ? "Sign in with GitHub to load repositories"
             : "Add GitHub OAuth credentials to .env"
       );
     }
@@ -225,6 +240,19 @@ export function RepoConnector() {
           </button>
         )}
       </div>
+
+      {authError ? (
+        <div className="mt-4 rounded-xl border border-[var(--dp-rose)] bg-[var(--dp-rose-bg)] p-3 text-xs text-[var(--dp-rose)]">
+          <p className="font-semibold mb-1">⚠️ GitHub Authentication Failed ({authError})</p>
+          <p className="text-[11px] text-[var(--dp-text-2)]">
+            Please check your GitHub OAuth App settings at <strong>github.com &gt; Settings &gt; Developer settings &gt; OAuth Apps</strong>:
+          </p>
+          <ul className="mt-1 list-disc list-inside space-y-0.5 text-[11px] text-[var(--dp-text-2)]">
+            <li>Authorization callback URL must be: <code className="rounded bg-[var(--dp-surface-2)] px-1 font-mono">{githubConfig?.callbackUrl ?? "http://localhost:3000/api/auth/github/callback"}</code></li>
+            <li>Make sure <code>GITHUB_CLIENT_ID</code> and <code>GITHUB_CLIENT_SECRET</code> in <code className="rounded bg-[var(--dp-surface-2)] px-1 font-mono">.env</code> match your GitHub OAuth App.</li>
+          </ul>
+        </div>
+      ) : null}
 
       {!session?.authenticated && githubConfig && !githubConfig.configured ? (
         <div className="mt-4 rounded-xl border border-[var(--dp-amber)] bg-[var(--dp-amber-bg)] p-3 text-xs text-[var(--dp-amber)]">

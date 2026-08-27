@@ -10,9 +10,22 @@ import { setSession, validateOAuthState } from "@/lib/session";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
+  const errorParam = request.nextUrl.searchParams.get("error");
+  const errorDescription = request.nextUrl.searchParams.get("error_description");
 
-  if (!code || !validateOAuthState(state)) {
-    return NextResponse.redirect(new URL("/?auth=failed", request.url));
+  if (errorParam) {
+    console.error("GitHub returned OAuth error:", errorParam, errorDescription);
+    const reason = encodeURIComponent(errorDescription || errorParam);
+    return NextResponse.redirect(new URL(`/?auth=failed&reason=${reason}`, request.url));
+  }
+
+  if (!code) {
+    return NextResponse.redirect(new URL("/?auth=failed&reason=missing_code", request.url));
+  }
+
+  if (!validateOAuthState(state)) {
+    console.warn("OAuth state validation failed — cookie missing or mismatched");
+    return NextResponse.redirect(new URL("/?auth=failed&reason=state_mismatch", request.url));
   }
 
   try {
@@ -45,6 +58,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/?auth=connected", request.url));
   } catch (error) {
     console.error("GitHub OAuth callback failed:", error);
-    return NextResponse.redirect(new URL("/?auth=failed", request.url));
+    const reason = error instanceof Error ? encodeURIComponent(error.message) : "callback_error";
+    return NextResponse.redirect(new URL(`/?auth=failed&reason=${reason}`, request.url));
   }
 }
