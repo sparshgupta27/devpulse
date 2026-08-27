@@ -5,6 +5,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { RepoSwitcher } from "@/components/repo-switcher";
 
 export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null; subtitle?: string }) {
+  function handleScrollTo(e: React.MouseEvent<HTMLAnchorElement>, targetId: string) {
+    const target = document.getElementById(targetId);
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
   return (
     <header
       className="sticky top-0 z-50 border-b border-[var(--dp-border)] backdrop-blur-md transition-colors bg-[var(--dp-surface)]"
@@ -73,6 +81,7 @@ export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null
           <a
             className="btn-primary text-xs font-semibold"
             href="/#github-connection"
+            onClick={(e) => handleScrollTo(e, "github-connection")}
           >
             Connect
           </a>
