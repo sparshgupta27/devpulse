@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type ModuleKey = "review-latency" | "ai-workflow" | "design-system" | "code-graph";
+type ModuleKey = "review-velocity" | "stalled-prs" | "ast-qa" | "structure-silos";
 
 interface ModuleConfig {
   key: ModuleKey;
@@ -11,120 +11,132 @@ interface ModuleConfig {
   diagramTitle: string;
   diagramStatus: string;
   steps: Array<{ label: string; isAccent?: boolean; isBranch?: boolean; branchText?: string }>;
-  sticky1: { type: "lavender" | "sky" | "amber"; text: string };
-  sticky2: { type: "lavender" | "sky" | "amber"; text: string };
-  chat: { prompt: string; response: string };
+  sticky1: { type: "lavender" | "sky" | "amber"; label: string; text: string };
+  sticky2: { type: "lavender" | "sky" | "amber"; label: string; text: string };
+  chat: { prompt: string; response: string; citation?: string };
 }
 
 const modules: ModuleConfig[] = [
   {
-    key: "review-latency",
+    key: "review-velocity",
     title: "Review Latency",
-    badge: "BENCH · LIVE",
-    diagramTitle: "WORKSPACE / REVIEW-STREAM",
-    diagramStatus: "BENCH · LIVE",
+    badge: "BENCH · VERDICTS",
+    diagramTitle: "PIPELINE / REVIEW-TURNAROUND",
+    diagramStatus: "P90 SLA · PASS",
     steps: [
-      { label: "BRIEF" },
-      { label: "EXPLORE" },
-      { label: "IN THE SYSTEM?", isBranch: true, branchText: "YES ➔" },
-      { label: "REUSE" },
-      { label: "SHIP", isAccent: true }
+      { label: "PR OPENED" },
+      { label: "REVIEW REQUEST" },
+      { label: "LATENCY <4H?", isBranch: true, branchText: "YES ➔" },
+      { label: "FAST-TRACK" },
+      { label: "MERGE", isAccent: true }
     ],
     sticky1: {
       type: "lavender",
-      text: "Reuse before you add. Every new pattern is a thing somebody has to maintain."
+      label: "⚡ Latency Benchmark",
+      text: "PRs reviewed within 4 hours merge 3.2× faster with 80% fewer review churn cycles."
     },
     sticky2: {
       type: "sky",
-      text: "Empty state? ask structure graph"
+      label: "📊 Team Metric",
+      text: "Current P90 turnaround is 2.4h across 34 merged PRs this sprint (Elite pace)."
     },
     chat: {
-      prompt: "make the rail crop the second citation",
-      response: "On it — a 24px reveal on the second. Editing WorkRail.tsx"
+      prompt: "What is our team's median review latency this week?",
+      response: "Median turnaround is 1.8h (P90: 3.4h). Review speed is trending 22% faster than last cycle.",
+      citation: "Computed across 38 pull requests in 30-day window"
     }
   },
   {
-    key: "ai-workflow",
-    title: "AI Workflow",
-    badge: "AGENTS · DAILY",
-    diagramTitle: "WORKSPACE / AGENT-RAG",
-    diagramStatus: "STREAM · ACTIVE",
+    key: "stalled-prs",
+    title: "Stalled PR Triage",
+    badge: "IDLE >48H · BOTTLENECK",
+    diagramTitle: "PIPELINE / STALL-DETECTOR",
+    diagramStatus: "AUTO-TRIAGE · ACTIVE",
     steps: [
-      { label: "QUERY" },
-      { label: "AST EMBED" },
-      { label: "CHUNK MATCH?", isBranch: true, branchText: "96% ➔" },
-      { label: "SYNTHESIS" },
-      { label: "GROUNDED", isAccent: true }
-    ],
-    sticky1: {
-      type: "lavender",
-      text: "Syntax-aware AST chunks ground answers with exact file:line citations."
-    },
-    sticky2: {
-      type: "sky",
-      text: "Index refreshed — 142 functions parsed & ready for search."
-    },
-    chat: {
-      prompt: "Where is GitHub webhook ingestion handled?",
-      response: "app/api/github/webhook/route.ts:18-72 (96% similarity)"
-    }
-  },
-  {
-    key: "design-system",
-    title: "Design System",
-    badge: "LIBRARY · 12 PARTS",
-    diagramTitle: "WORKSPACE / DESIGN-TOKENS",
-    diagramStatus: "TOKENS · SYNCED",
-    steps: [
-      { label: "TOKENS" },
-      { label: "PRIMITIVES" },
-      { label: "A11Y PASS?", isBranch: true, branchText: "100% ➔" },
-      { label: "COMPOSE" },
-      { label: "PUBLISH", isAccent: true }
+      { label: "EVENT STREAM" },
+      { label: "IDLE TIMEOUT" },
+      { label: "WAITING >48H?", isBranch: true, branchText: "ALERT ➔" },
+      { label: "PING REVIEWER" },
+      { label: "UNBLOCK", isAccent: true }
     ],
     sticky1: {
       type: "amber",
-      text: "Warm editorial palette: #DE9827 ochre amber on #F6F4EB linen canvas."
+      label: "⚠️ Bottleneck Alert",
+      text: "PRs idle >48h have a 4× higher merge-conflict rate and risk stale branch divergence."
     },
     sticky2: {
       type: "lavender",
-      text: "All components support seamless light & warm graphite dark mode."
+      label: "🎯 Review Distribution",
+      text: "2 senior engineers are tagged in 74% of reviews. Balancing assignments unblocks queue."
     },
     chat: {
-      prompt: "Check contrast ratio for button labels",
-      response: "Passed WCAG AAA — 8.4:1 contrast on ochre amber surfaces."
+      prompt: "Which PRs are currently stalled waiting on review?",
+      response: "PR #142 (auth-refactor) and PR #156 (webhook-retry) have been idle for >52 hours.",
+      citation: "2 stalled PRs flagged in active queue"
     }
   },
   {
-    key: "code-graph",
-    title: "Code Graph",
-    badge: "END TO END · 8+ YRS",
-    diagramTitle: "WORKSPACE / DEP-ANALYSIS",
-    diagramStatus: "DAGRE · COMPILED",
+    key: "ast-qa",
+    title: "AST Codebase Q&A",
+    badge: "SYNTAX · CITATIONS",
+    diagramTitle: "PIPELINE / AST-INDEXER",
+    diagramStatus: "GROUNDED · RAG",
     steps: [
-      { label: "PARSE AST" },
-      { label: "RESOLVE" },
-      { label: "CIRCULAR?", isBranch: true, branchText: "NONE ➔" },
-      { label: "CHURN MAP" },
+      { label: "AST CHUNK" },
+      { label: "EMBEDDING" },
+      { label: "SIMILARITY >90%?", isBranch: true, branchText: "MATCH ➔" },
+      { label: "SOURCE CONTEXT" },
+      { label: "VERIFY", isAccent: true }
+    ],
+    sticky1: {
+      type: "lavender",
+      label: "🧠 Syntax Chunking",
+      text: "Chunks adhere to function & class boundaries so citations never split critical control flow."
+    },
+    sticky2: {
+      type: "sky",
+      label: "✅ Zero Hallucinations",
+      text: "Every answer quotes exact file paths, line numbers, and function signatures."
+    },
+    chat: {
+      prompt: "Where is GitHub webhook signature verification handled?",
+      response: "In lib/github.ts:88-124 using createHmac('sha256') to validate the X-Hub-Signature-256 header.",
+      citation: "lib/github.ts:88-124 (96% semantic match)"
+    }
+  },
+  {
+    key: "structure-silos",
+    title: "Structure & Silos",
+    badge: "DAGRE · KNOWLEDGE RISK",
+    diagramTitle: "PIPELINE / GRAPH-ANALYZER",
+    diagramStatus: "CYCLES · 0 FOUND",
+    steps: [
+      { label: "IMPORT GRAPH" },
+      { label: "CYCLE DETECT" },
+      { label: "CHURN >10×?", isBranch: true, branchText: "MAP ➔" },
+      { label: "AUTHOR SILOS" },
       { label: "RENDER", isAccent: true }
     ],
     sticky1: {
       type: "sky",
-      text: "Zero circular dependencies found across 48 module boundaries."
+      label: "🔄 Architecture Health",
+      text: "0 circular dependencies detected across 48 module boundaries in /lib and /components."
     },
     sticky2: {
       type: "lavender",
-      text: "High churn files highlighted in red/amber heatmap clusters."
+      label: "👤 Knowledge Silo Alert",
+      text: "lib/backfill.ts has 92% single-author ownership. Consider cross-team review pairing."
     },
     chat: {
-      prompt: "Find most depended-upon internal utility",
-      response: "lib/depgraph.ts referenced by 12 modules across /components"
+      prompt: "Find the most depended-upon internal modules",
+      response: "lib/prisma.ts (imported by 14 files) and lib/github.ts (imported by 9 files).",
+      citation: "Computed from DAG import graph analysis"
     }
   }
 ];
 
 export function ShowcaseCanvas() {
-  const [activeKey, setActiveKey] = useState<ModuleKey>("review-latency");
+  const [activeKey, setActiveKey] = useState<ModuleKey>("review-velocity");
   const activeModule = modules.find((m) => m.key === activeKey) ?? modules[0];
 
   return (
@@ -138,21 +150,21 @@ export function ShowcaseCanvas() {
             <span className="h-2 w-2 rounded-none bg-[#1a1608]/40" />
           </div>
           <span className="font-mono text-xs tracking-wider transition-all duration-300">
-            PORTFOLIO / WORKSPACE / {activeModule.key.toUpperCase()}
+            DEVPULSE / OPERATIONAL-SYSTEM / {activeModule.key.toUpperCase()}
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-mono text-xs">
           <span className="h-1.5 w-1.5 rounded-none bg-[#1a1608] animate-pulse" />
-          <span>READY</span>
+          <span>ENGINEERING STREAM · ACTIVE</span>
         </div>
       </div>
 
       {/* Canvas Dot-Matrix Grid */}
-      <div className="canvas-grid grid grid-cols-1 md:grid-cols-[220px_1fr] min-h-[420px] border-t border-[var(--dp-border)]">
-        {/* Left Expertise Column (Interactive Buttons with Smooth Slider/Pills) */}
+      <div className="canvas-grid grid grid-cols-1 md:grid-cols-[230px_1fr] min-h-[420px] border-t border-[var(--dp-border)]">
+        {/* Left Intelligence Modules Column */}
         <div className="border-b md:border-b-0 md:border-r border-[var(--dp-border)] bg-[var(--dp-surface-2)]/60 p-4 flex flex-col gap-4">
           <span className="text-[11px] font-mono font-bold tracking-widest text-[var(--dp-text-3)] uppercase select-none">
-            EXPERTISE
+            INTELLIGENCE MODULES
           </span>
 
           <div className="relative flex flex-col gap-1.5 font-sans">
@@ -189,7 +201,7 @@ export function ShowcaseCanvas() {
                   </div>
                   <span
                     className={`text-[10px] font-mono block mt-0.5 pl-4 transition-colors ${
-                      isActive ? "text-[var(--dp-text-3)]" : "text-[var(--dp-text-3)]/80"
+                      isActive ? "text-[var(--dp-accent)] font-semibold" : "text-[var(--dp-text-3)]/80"
                     }`}
                   >
                     {mod.badge}
@@ -203,8 +215,12 @@ export function ShowcaseCanvas() {
         {/* Main Interactive Diagram Canvas */}
         <div className="relative p-6 flex flex-col justify-between overflow-hidden">
           <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--dp-text-3)] flex items-center justify-between select-none">
-            <span className="transition-all duration-300">{activeModule.diagramTitle}</span>
-            <span className="transition-all duration-300">{activeModule.diagramStatus}</span>
+            <span className="font-semibold text-[var(--dp-text-2)] transition-all duration-300">
+              {activeModule.diagramTitle}
+            </span>
+            <span className="badge badge-mono text-[10px] transition-all duration-300">
+              {activeModule.diagramStatus}
+            </span>
           </div>
 
           {/* Central Flowchart Diagram with Smooth Keyed Entrance */}
@@ -212,21 +228,21 @@ export function ShowcaseCanvas() {
             className="my-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 anim-fade-in"
             key={`diagram-${activeModule.key}`}
           >
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 font-sans text-xs">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-sans text-xs">
               {activeModule.steps.map((step, idx) => (
-                <div className="flex items-center gap-2.5 sm:gap-3" key={idx}>
+                <div className="flex items-center gap-2 sm:gap-3" key={idx}>
                   <div
                     className={`rounded transition-all duration-200 cursor-default select-none ${
                       step.isAccent
-                        ? "bg-[var(--dp-accent)] px-5 py-2 font-bold text-[#1a1608] shadow-sm hover:scale-105"
-                        : "border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3.5 py-2 text-[var(--dp-text)] font-semibold shadow-sm hover:border-[var(--dp-accent)]"
+                        ? "bg-[var(--dp-accent)] px-4 sm:px-5 py-2 font-bold text-[#1a1608] shadow-sm hover:scale-105"
+                        : "border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 sm:px-3.5 py-2 text-[var(--dp-text)] font-semibold shadow-sm hover:border-[var(--dp-accent)]"
                     }`}
                   >
                     {step.label}
                   </div>
 
                   {step.isBranch ? (
-                    <span className="text-[var(--dp-accent)] text-[10px] font-bold font-mono">
+                    <span className="text-[var(--dp-accent)] text-[10px] font-bold font-mono px-1">
                       {step.branchText}
                     </span>
                   ) : idx < activeModule.steps.length - 1 ? (
@@ -239,14 +255,14 @@ export function ShowcaseCanvas() {
 
           {/* Bottom Canvas Row: Sticky Notes & Mini Chat Card */}
           <div
-            className="grid gap-4 sm:grid-cols-[1fr_260px] items-end transition-all duration-300 anim-slide-up"
+            className="grid gap-4 sm:grid-cols-[1fr_280px] items-end transition-all duration-300 anim-slide-up"
             key={`bottom-${activeModule.key}`}
           >
             {/* Sticky Notes Container */}
             <div className="flex flex-wrap gap-3">
               {/* Sticky Note 1 */}
               <div
-                className={`sticky-note max-w-[210px] transition-transform duration-200 hover:-translate-y-0.5 ${
+                className={`sticky-note max-w-[220px] transition-transform duration-200 hover:-translate-y-0.5 ${
                   activeModule.sticky1.type === "lavender"
                     ? "sticky-note-lavender"
                     : activeModule.sticky1.type === "amber"
@@ -254,12 +270,13 @@ export function ShowcaseCanvas() {
                     : "sticky-note-sky"
                 }`}
               >
+                <p className="font-bold text-[11px] mb-1">{activeModule.sticky1.label}</p>
                 <p className="text-xs leading-snug">{activeModule.sticky1.text}</p>
               </div>
 
               {/* Sticky Note 2 */}
               <div
-                className={`sticky-note max-w-[170px] transition-transform duration-200 hover:-translate-y-0.5 ${
+                className={`sticky-note max-w-[190px] transition-transform duration-200 hover:-translate-y-0.5 ${
                   activeModule.sticky2.type === "sky"
                     ? "sticky-note-sky"
                     : activeModule.sticky2.type === "lavender"
@@ -267,6 +284,7 @@ export function ShowcaseCanvas() {
                     : "sticky-note-amber"
                 }`}
               >
+                <p className="font-bold text-[11px] mb-1">{activeModule.sticky2.label}</p>
                 <p className="text-xs leading-snug">{activeModule.sticky2.text}</p>
               </div>
             </div>
@@ -274,16 +292,21 @@ export function ShowcaseCanvas() {
             {/* Right Chat Card from Reference */}
             <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] p-3.5 shadow-sm text-xs font-sans transition-all duration-200 hover:shadow-md">
               <div className="text-[10px] font-mono text-[var(--dp-text-3)] uppercase font-bold tracking-wider mb-1.5 flex items-center justify-between">
-                <span>CHAT</span>
+                <span>CODEBASE AGENT CITATION</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--dp-emerald)]" />
               </div>
               <div className="rounded-md bg-[var(--dp-surface-2)] p-2 text-xs text-[var(--dp-text)] font-medium">
-                {activeModule.chat.prompt}
+                &ldquo;{activeModule.chat.prompt}&rdquo;
               </div>
-              <div className="mt-2 text-[11px] text-[var(--dp-text-2)] flex items-start gap-1.5">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--dp-text)]" />
+              <div className="mt-2 text-[11px] text-[var(--dp-text-2)] flex items-start gap-1.5 leading-relaxed">
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--dp-accent)]" />
                 <span>{activeModule.chat.response}</span>
               </div>
+              {activeModule.chat.citation ? (
+                <div className="mt-2 border-t border-[var(--dp-border-subtle)] pt-1.5 font-mono text-[10px] text-[var(--dp-text-3)]">
+                  📄 {activeModule.chat.citation}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
