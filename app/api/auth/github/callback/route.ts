@@ -5,7 +5,7 @@ import {
   fetchGitHubUser,
   fetchPrimaryGitHubEmail
 } from "@/lib/github";
-import { setSession, validateOAuthState } from "@/lib/session";
+import { createSignedValue, sessionCookieName, validateOAuthState } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -53,9 +53,16 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    setSession(user.id);
+    const response = NextResponse.redirect(new URL("/?auth=connected", request.url));
+    response.cookies.set(sessionCookieName, createSignedValue(user.id), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 30,
+      path: "/"
+    });
 
-    return NextResponse.redirect(new URL("/?auth=connected", request.url));
+    return response;
   } catch (error) {
     console.error("GitHub OAuth callback failed:", error);
     const reason = error instanceof Error ? encodeURIComponent(error.message) : "callback_error";

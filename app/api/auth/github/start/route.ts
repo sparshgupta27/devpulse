@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createOAuthState } from "@/lib/session";
+import { createOAuthState, createSignedValue, oauthStateCookieName } from "@/lib/session";
 import { getGitHubOAuthConfig } from "@/lib/github";
 
 export async function GET() {
@@ -13,7 +13,16 @@ export async function GET() {
     url.searchParams.set("scope", config.scopes);
     url.searchParams.set("state", state);
 
-    return NextResponse.redirect(url);
+    const response = NextResponse.redirect(url);
+    response.cookies.set(oauthStateCookieName, createSignedValue(state), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 10,
+      path: "/"
+    });
+
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "GitHub OAuth setup failed.";
     return NextResponse.json({ status: "error", message }, { status: 500 });
