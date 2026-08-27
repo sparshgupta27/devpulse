@@ -5,6 +5,46 @@ import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+async function runIndexingDirectly(repoId: string) {
+  try {
+    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "in_progress" } });
+    const repoData = await prisma.repo.findUnique({
+      where: { id: repoId },
+      select: {
+        owner: true,
+        name: true,
+        githubId: true,
+        members: {
+          where: { user: { githubAccessToken: { not: null } } },
+          select: { user: { select: { githubAccessToken: true } } },
+          take: 1
+        }
+      }
+    });
+
+    if (!repoData) return;
+
+    const token = repoData.members[0]?.user.githubAccessToken;
+    const isDemoRepo = repoData.githubId.startsWith("demo-repo-");
+
+    let chunks;
+    if (isDemoRepo || !token) {
+      const { chunkRepository } = await import("@/lib/chunker");
+      chunks = await chunkRepository(process.cwd());
+    } else {
+      const { chunkGitHubRepository } = await import("@/lib/chunker");
+      chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
+    }
+
+    const { indexCodeChunks } = await import("@/lib/embeddings");
+    await indexCodeChunks(repoId, chunks);
+    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "complete" } });
+  } catch (error) {
+    console.error("Direct indexing error:", error);
+    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "failed" } }).catch(() => {});
+  }
+}
+
 async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
   const where = userId
     ? {
@@ -48,7 +88,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Add GEMINI_API_KEY to .env before indexing." }, { status: 503 });
   }
 
-  await enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id });
+  // Trigger background BullMQ event and immediate async indexing
+  enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id }).catch(() => {});
+  runIndexingDirectly(repo.id);
 
-  return NextResponse.json({ status: "queued", repoId: repo.id });
+  return NextResponse.json({ status: "in_progress", repoId: repo.id });
 }

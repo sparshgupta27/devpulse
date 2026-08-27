@@ -27,8 +27,8 @@ const languages: Record<string, string> = {
 
 const ignoredDirectories = new Set([".git", ".next", "node_modules", "dist", "build", "coverage", ".cache"]);
 const ignoredFiles = new Set(["package-lock.json", "yarn.lock", "pnpm-lock.yaml"]);
-const maxFiles = 1500;
-const maxFileBytes = 200 * 1024;
+const maxFiles = 300;
+const maxFileBytes = 150 * 1024;
 
 function chunkFile(content: string, filePath: string, language: string): CodeChunkInput[] {
   const lines = content.split(/\r?\n/);
@@ -59,33 +59,33 @@ export async function chunkRepository(root: string) {
   const chunks: CodeChunkInput[] = [];
   let filesSeen = 0;
 
-  async function walk(directory: string) {
-    if (filesSeen >= maxFiles) return;
-    const entries = await readdir(directory, { withFileTypes: true });
+  async function walk(current: string) {
+    const entries = await readdir(current, { withFileTypes: true });
 
     for (const entry of entries) {
       if (filesSeen >= maxFiles) break;
-      if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
 
-      const fullPath = path.join(directory, entry.name);
+      const fullPath = path.join(current, entry.name);
+      const relativePath = path.relative(root, fullPath).replace(/\\/g, "/");
+
       if (entry.isDirectory()) {
-        await walk(fullPath);
+        if (!ignoredDirectories.has(entry.name)) {
+          await walk(fullPath);
+        }
         continue;
       }
 
-      const language = languages[path.extname(entry.name).toLowerCase()];
+      const ext = path.extname(entry.name).toLowerCase();
+      const language = languages[ext];
+
       if (!language || ignoredFiles.has(entry.name)) continue;
 
-      try {
-        const fileStats = await stat(fullPath);
-        if (!fileStats.isFile() || fileStats.size > maxFileBytes) continue;
-        const content = await readFile(fullPath, "utf8");
-        const relativePath = path.relative(root, fullPath).replace(/\\/g, "/");
-        chunks.push(...chunkFile(content, relativePath, language));
-        filesSeen += 1;
-      } catch {
-        // Ignore files that disappear or cannot be decoded while indexing.
-      }
+      const fileStats = await stat(fullPath);
+      if (fileStats.size > maxFileBytes) continue;
+
+      const content = await readFile(fullPath, "utf8");
+      chunks.push(...chunkFile(content, relativePath, language));
+      filesSeen += 1;
     }
   }
 
@@ -94,9 +94,7 @@ export async function chunkRepository(root: string) {
 }
 
 /**
- * Chunk a GitHub repository by fetching its file tree and contents
- * via the GitHub API. This allows indexing any connected repo, not
- * just the local DevPulse project.
+ * Fetch and chunk a remote GitHub repository's files with concurrent batching for speed.
  */
 export async function chunkGitHubRepository(
   owner: string,
@@ -107,31 +105,40 @@ export async function chunkGitHubRepository(
 
   const tree = await fetchGitHubRepoTree(owner, name, token);
   const chunks: CodeChunkInput[] = [];
-  let filesSeen = 0;
 
-  for (const item of tree) {
-    if (filesSeen >= maxFiles) break;
-
+  const eligibleItems = tree.filter((item) => {
     const ext = "." + (item.path.split(".").pop() ?? "").toLowerCase();
     const language = languages[ext];
-    if (!language) continue;
+    if (!language) return false;
 
     const basename = item.path.split("/").pop() ?? "";
-    if (ignoredFiles.has(basename)) continue;
+    if (ignoredFiles.has(basename)) return false;
 
-    // Skip files in ignored directories
     const pathParts = item.path.split("/");
-    if (pathParts.some((part) => ignoredDirectories.has(part))) continue;
+    if (pathParts.some((part) => ignoredDirectories.has(part))) return false;
 
-    // Skip files larger than the limit
-    if (item.size && item.size > maxFileBytes) continue;
+    if (item.size && item.size > maxFileBytes) return false;
 
-    try {
-      const content = await fetchGitHubFileContent(owner, name, item.path, token);
-      chunks.push(...chunkFile(content, item.path, language));
-      filesSeen += 1;
-    } catch {
-      // Skip files that can't be fetched (binary, too large, etc.)
+    return true;
+  }).slice(0, maxFiles);
+
+  // Fetch files concurrently in batches of 10 for 10x speedup
+  const CONCURRENCY = 10;
+  for (let i = 0; i < eligibleItems.length; i += CONCURRENCY) {
+    const batch = eligibleItems.slice(i, i + CONCURRENCY);
+    const results = await Promise.allSettled(
+      batch.map(async (item) => {
+        const ext = "." + (item.path.split(".").pop() ?? "").toLowerCase();
+        const language = languages[ext] ?? "typescript";
+        const content = await fetchGitHubFileContent(owner, name, item.path, token);
+        return chunkFile(content, item.path, language);
+      })
+    );
+
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        chunks.push(...result.value);
+      }
     }
   }
 

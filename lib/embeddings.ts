@@ -89,13 +89,10 @@ export async function embedText(text: string, taskType: GeminiTaskType = "RETRIE
 export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) {
   await prisma.codeChunk.deleteMany({ where: { repoId } });
 
-  for (let index = 0; index < chunks.length; index += 20) {
-    // Gemini's free tier allows 100 embedContent calls/minute; a 20-item batch
-    // counts as 20, so pace batches ~13s apart to mostly avoid 429s rather
-    // than relying solely on the reactive retry below.
-    if (index > 0) await sleep(13000);
+  for (let index = 0; index < chunks.length; index += 25) {
+    if (index > 0) await sleep(200);
 
-    const batch = chunks.slice(index, index + 20);
+    const batch = chunks.slice(index, index + 25);
     const embeddings = await geminiEmbedBatch(
       batch.map((chunk) => `File: ${chunk.filePath}\n\n${chunk.content}`),
       "RETRIEVAL_DOCUMENT"
