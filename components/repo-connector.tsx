@@ -26,18 +26,11 @@ type GitHubConfigResponse = {
   callbackUrl: string;
 };
 
+// Clean set of 3 progressive messages per load
 const SARCASTIC_LOADING_QUIPS = [
   "Negotiating with GitHub's Octocat...",
-  "Counting all the TODO comments you swore you'd fix...",
   "Searching for that one commit titled 'fixed stuff'...",
-  "Untangling git rebase history (no judgment here)...",
-  "Consulting Stack Overflow for moral support...",
-  "Bribing GitHub's rate limiter with virtual coffee...",
-  "Wondering why there are 14 branches named 'final-fix-v2'...",
-  "Blaming git blame for everything...",
-  "Fetching commits faster than your last build failed...",
-  "Auditing code: 99% bugs, 1% pure confidence...",
-  "Praising the compiler gods for safe passage..."
+  "Fetching your repositories (no merge conflicts, promise)..."
 ];
 
 export function RepoConnector() {
@@ -60,13 +53,13 @@ export function RepoConnector() {
 
   const quipIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Rotate witty sarcastic quips while loading
+  // Rotate through max 3 progressive messages per load (advancing every 2.8s)
   useEffect(() => {
     if (isLoadingRepos || isConnectingRepo) {
-      setQuipIndex((prev) => (prev + 1) % SARCASTIC_LOADING_QUIPS.length);
+      setQuipIndex(0);
       quipIntervalRef.current = setInterval(() => {
-        setQuipIndex((prev) => (prev + 1) % SARCASTIC_LOADING_QUIPS.length);
-      }, 2500);
+        setQuipIndex((prev) => (prev < SARCASTIC_LOADING_QUIPS.length - 1 ? prev + 1 : prev));
+      }, 2800);
     } else {
       if (quipIntervalRef.current) {
         clearInterval(quipIntervalRef.current);
@@ -233,22 +226,20 @@ export function RepoConnector() {
   return (
     <section className="surface-card p-6 anim-slide-up border border-[var(--dp-border)]">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
           {/* GitHub Icon Badge */}
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--dp-surface-2)] border border-[var(--dp-border)] text-[var(--dp-text)]">
             <svg className="h-5.5 w-5.5" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
             </svg>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-[var(--dp-text)]">GitHub Stream Integration</h2>
-              <span className={`inline-block h-2 w-2 rounded-full ${session?.authenticated ? "bg-[var(--dp-emerald)]" : "bg-[var(--dp-amber)]"}`} />
+              <span className={`inline-block h-2 w-2 rounded-full shrink-0 ${session?.authenticated ? "bg-[var(--dp-emerald)]" : "bg-[var(--dp-amber)]"}`} />
             </div>
             <p className="text-xs text-[var(--dp-text-3)] font-mono">
-              {isLoadingRepos || isConnectingRepo
-                ? SARCASTIC_LOADING_QUIPS[quipIndex]
-                : status}
+              {isLoadingRepos ? "Fetching repositories from GitHub..." : status}
             </p>
           </div>
         </div>
@@ -355,15 +346,15 @@ export function RepoConnector() {
             </button>
           </div>
 
-          {/* Sarcastic loading banner when fetching repos */}
+          {/* Sarcastic loading banner - limited to 2-3 progressive messages max */}
           {isLoadingRepos && (
-            <div className="lg:col-span-2 rounded-xl border border-[var(--dp-accent)]/40 bg-[var(--dp-ochre-bg)] px-4 py-2.5 text-xs text-[var(--dp-text)] anim-slide-up flex items-center gap-2.5">
-              <span className="text-base">☕</span>
-              <div className="flex-1">
-                <span className="font-semibold text-[var(--dp-accent-hover)] font-mono">
+            <div className="lg:col-span-2 rounded-xl border border-[var(--dp-accent)]/40 bg-[var(--dp-ochre-bg)] px-4 py-3 text-xs text-[var(--dp-text)] anim-slide-up flex items-center gap-3">
+              <span className="text-lg">☕</span>
+              <div className="flex-1 min-w-0">
+                <span className="font-semibold text-[var(--dp-accent-hover)] font-mono text-xs block truncate">
                   {SARCASTIC_LOADING_QUIPS[quipIndex]}
                 </span>
-                <p className="text-[11px] text-[var(--dp-text-3)]">Fetching your public &amp; private repositories from GitHub.</p>
+                <p className="text-[11px] text-[var(--dp-text-3)]">Connecting to GitHub REST API with your OAuth credentials.</p>
               </div>
             </div>
           )}

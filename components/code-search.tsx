@@ -26,16 +26,11 @@ const suggestedQuestions = [
   "How is review latency calculated?"
 ];
 
+// Clean set of 3 progressive messages max
 const INDEXING_QUIPS = [
   "Dissecting AST syntax trees & function nodes...",
-  "Teaching the AI how your codebase actually works...",
-  "Reading your nested if-statements with deep concern...",
-  "Vectorizing code chunks (pretending there are no console.logs)...",
-  "Searching for that one 'any' type you swore was temporary...",
-  "Generating embeddings with Gemini & Groq...",
-  "Mapping dependency imports and function signatures...",
-  "Consulting the compiler gods for clean token embeddings...",
-  "Almost done: making sure no merge conflict markers survived..."
+  "Generating vector embeddings with Gemini & Groq...",
+  "Finalizing semantic vector index in pgvector..."
 ];
 
 export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
@@ -57,13 +52,13 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
     }
   }
 
-  // Rotate witty sarcastic quips while indexing
+  // Rotate through max 3 progressive messages (advancing every 2.8s)
   useEffect(() => {
     if (isIndexing) {
-      setQuipIndex((prev) => (prev + 1) % INDEXING_QUIPS.length);
+      setQuipIndex(0);
       quipIntervalRef.current = setInterval(() => {
-        setQuipIndex((prev) => (prev + 1) % INDEXING_QUIPS.length);
-      }, 2500);
+        setQuipIndex((prev) => (prev < INDEXING_QUIPS.length - 1 ? prev + 1 : prev));
+      }, 2800);
     } else {
       if (quipIntervalRef.current) clearInterval(quipIntervalRef.current);
     }
@@ -233,7 +228,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
               <span className="badge badge-mono text-[10px]">AST Grounded</span>
             </div>
             <p className="truncate font-mono text-xs text-[var(--dp-text-3)]">
-              {isIndexing ? INDEXING_QUIPS[quipIndex] : status}
+              {isIndexing ? `Indexing codebase (${chunkCount} chunks ready)` : status}
             </p>
           </div>
         </div>
@@ -258,7 +253,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
       {/* Main Conversation / Transcript Area */}
       <div className="chat-thread canvas-grid-subtle p-6 min-h-[340px]" ref={threadRef}>
         {isIndexing && exchanges.length === 0 ? (
-          /* Live Indexing Loading Card with Sarcastic Developer Quips & Progress */
+          /* Live Indexing Loading Card - 2-3 progressive messages max */
           <div className="my-auto flex flex-col items-center justify-center py-10 text-center max-w-lg mx-auto anim-slide-up">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--dp-ochre-bg)] border border-[var(--dp-accent)]/50 shadow-md mb-4">
               <span className="inline-block h-6 w-6 rounded-full border-2 border-[var(--dp-accent)] border-t-transparent animate-spin" />
@@ -288,7 +283,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             <div className="mt-5 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 text-xs text-[var(--dp-text-2)] text-left w-full shadow-sm">
               <p className="font-semibold text-[var(--dp-text)] mb-1">💡 What happens during indexing?</p>
               <p className="text-[11px] text-[var(--dp-text-3)] leading-relaxed">
-                DevPulse recursively extracts functions, classes, and types from your repository, calculates semantic vector embeddings via Gemini, and stores them in pgvector for instant source-grounded answers.
+                DevPulse extracts functions, classes, and types from your repository, calculates semantic vector embeddings via Gemini, and stores them in pgvector for instant source-grounded answers.
               </p>
             </div>
           </div>
