@@ -283,7 +283,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             <div className="mt-5 rounded-xl border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 text-xs text-[var(--dp-text-2)] text-left w-full shadow-sm">
               <p className="font-semibold text-[var(--dp-text)] mb-1">💡 What happens during indexing?</p>
               <p className="text-[11px] text-[var(--dp-text-3)] leading-relaxed">
-                DevPulse extracts functions, classes, and types from your repository, calculates semantic vector embeddings via Gemini, and stores them in pgvector for instant source-grounded answers.
+                DevPulse extracts functions, classes, and types from your repository, calculates semantic vector embeddings, and stores them in pgvector for instant source-grounded answers.
               </p>
             </div>
           </div>
