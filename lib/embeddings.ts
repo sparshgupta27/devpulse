@@ -10,8 +10,10 @@ function normalize(vector: number[]) {
   return magnitude ? vector.map((value) => value / magnitude) : vector;
 }
 
-// Used only when GEMINI_API_KEY is not configured, so Code Q&A still works
-// without a second API key. Real embeddings (below) give much better retrieval.
+// Deterministic hash-based embeddings — no external API key needed.
+// Works well for code retrieval where token overlap is strong. When
+// GEMINI_API_KEY is also configured, real neural embeddings (below) give
+// better retrieval quality, but this is a solid zero-dependency default.
 function hashEmbed(text: string) {
   const vector = new Array<number>(EMBEDDING_DIMENSIONS).fill(0);
   const tokens = text.toLowerCase().slice(0, 24000).match(/[a-z0-9_$./-]+/g) ?? [];

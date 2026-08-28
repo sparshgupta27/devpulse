@@ -84,13 +84,15 @@ export async function POST(request: Request) {
   const repo = await getAccessibleRepo(getSessionUserId(), body.repoId);
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
 
-  if (!process.env.GEMINI_API_KEY) {
-    return NextResponse.json({ error: "Add GEMINI_API_KEY to .env before indexing." }, { status: 503 });
+  if (!process.env.GROQ_API_KEY) {
+    return NextResponse.json({ error: "Add GROQ_API_KEY to .env before indexing." }, { status: 503 });
   }
 
-  // Trigger background BullMQ event and immediate async indexing
+  // Best-effort BullMQ enqueue (worker may not be running locally)
   enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id }).catch(() => {});
-  runIndexingDirectly(repo.id);
+  // Run indexing directly — intentionally not awaited so the POST returns immediately,
+  // but errors are caught inside runIndexingDirectly and update codeIndexStatus to "failed".
+  runIndexingDirectly(repo.id).catch(() => {});
 
   return NextResponse.json({ status: "in_progress", repoId: repo.id });
 }

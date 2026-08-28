@@ -29,7 +29,7 @@ const suggestedQuestions = [
 // Clean set of 3 progressive messages max
 const INDEXING_QUIPS = [
   "Dissecting AST syntax trees & function nodes...",
-  "Generating vector embeddings with Gemini & Groq...",
+  "Generating vector embeddings for semantic search...",
   "Finalizing semantic vector index in pgvector..."
 ];
 

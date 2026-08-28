@@ -35,9 +35,7 @@ export async function POST(request: Request) {
   if (!query || query.length < 3) {
     return NextResponse.json({ error: "Ask a question with at least 3 characters." }, { status: 400 });
   }
-  if (!process.env.GEMINI_API_KEY) {
-    return NextResponse.json({ error: "Add GEMINI_API_KEY to .env to enable RAG Q&A." }, { status: 503 });
-  }
+
   if (!process.env.GROQ_API_KEY) {
     return NextResponse.json({ error: "Add GROQ_API_KEY to .env to enable RAG Q&A." }, { status: 503 });
   }
@@ -82,6 +80,6 @@ export async function POST(request: Request) {
     return NextResponse.json(response);
   } catch (error) {
     console.error("Codebase Q&A failed:", error);
-    return NextResponse.json({ error: "The Gemini or Groq API rejected the request - check GEMINI_API_KEY and GROQ_API_KEY in .env." }, { status: 502 });
+    return NextResponse.json({ error: "The Groq API rejected the request - check GROQ_API_KEY in .env." }, { status: 502 });
   }
 }

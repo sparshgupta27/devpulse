@@ -277,7 +277,7 @@ describe("POST /api/codebase/index", () => {
     expect(response.status).toBe(404);
   });
 
-  it("degrades gracefully with a clean 503 when GEMINI_API_KEY is not configured (indexing needs it too)", async () => {
+  it("degrades gracefully with a clean 503 when GROQ_API_KEY is not configured", async () => {
     const response = await fetch(`${BASE_URL}/api/codebase/index`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -286,7 +286,7 @@ describe("POST /api/codebase/index", () => {
     const body = await response.json();
 
     expect(response.status).toBe(503);
-    expect(body.error).toMatch(/GEMINI_API_KEY/);
+    expect(body.error).toMatch(/GROQ_API_KEY/);
   });
 
   it("reports index status for the repo", async () => {
@@ -299,7 +299,7 @@ describe("POST /api/codebase/index", () => {
 });
 
 describe("POST /api/codebase/search (Codebase Q&A)", () => {
-  it("degrades gracefully with a clean 503 when GEMINI_API_KEY is not configured", async () => {
+  it("degrades gracefully with a clean 503 when GROQ_API_KEY is not configured", async () => {
     const response = await fetch(`${BASE_URL}/api/codebase/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -308,7 +308,7 @@ describe("POST /api/codebase/search (Codebase Q&A)", () => {
     const body = await response.json();
 
     expect(response.status).toBe(503);
-    expect(body.error).toMatch(/GEMINI_API_KEY/);
+    expect(body.error).toMatch(/GROQ_API_KEY/);
   });
 
   it("rejects a too-short query with a 400 before touching the LLM", async () => {
