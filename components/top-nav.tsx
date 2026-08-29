@@ -5,17 +5,15 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { RepoSwitcher } from "@/components/repo-switcher";
 
+import { smoothScrollTo } from "@/lib/scroll";
+
 export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null; subtitle?: string }) {
   const pathname = usePathname();
 
   function handleScrollTo(e: React.MouseEvent<HTMLAnchorElement>, targetId: string) {
     if (pathname === "/") {
-      const target = document.getElementById(targetId);
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-        window.history.pushState(null, "", `#${targetId}`);
-      }
+      e.preventDefault();
+      smoothScrollTo(targetId, 360, 76);
     }
   }
 

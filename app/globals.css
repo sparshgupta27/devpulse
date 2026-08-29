@@ -723,6 +723,25 @@ button {
   animation: contentMorph var(--dp-duration-panel) var(--dp-ease-entrance) both;
 }
 
+@keyframes targetHighlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(222, 152, 39, 0.45);
+    border-color: var(--dp-accent);
+  }
+  40% {
+    box-shadow: 0 0 0 6px rgba(222, 152, 39, 0.25);
+    border-color: var(--dp-accent);
+  }
+  100% {
+    box-shadow: var(--dp-card-shadow);
+    border-color: var(--dp-border);
+  }
+}
+
+.anim-target-highlight {
+  animation: targetHighlight 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* ── Skeleton Shimmer (Morphing / Data Loading) ── */
 
 @keyframes shimmer {

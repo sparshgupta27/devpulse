@@ -1,13 +1,11 @@
 "use client";
 
+import { smoothScrollTo } from "@/lib/scroll";
+
 export function HeroActions() {
   function handleSmoothScroll(e: React.MouseEvent<HTMLAnchorElement>, targetId: string) {
     e.preventDefault();
-    const el = document.getElementById(targetId);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.history.pushState(null, "", `#${targetId}`);
-    }
+    smoothScrollTo(targetId, 360, 76);
   }
 
   return (
@@ -29,3 +27,4 @@ export function HeroActions() {
     </div>
   );
 }
+
