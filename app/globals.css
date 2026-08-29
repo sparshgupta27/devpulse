@@ -152,6 +152,21 @@ button {
   text-transform: uppercase;
 }
 
+/* ── Motion & Animation Tokens ── */
+
+:root {
+  /* Exact custom easing curves */
+  --dp-ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --dp-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --dp-ease-micro: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Precise durations */
+  --dp-duration-micro: 150ms;  /* 120-180ms for hovers, active press, toggles */
+  --dp-duration-panel: 250ms;  /* 250-400ms for tabs, panels, page transitions */
+  --dp-duration-modal: 240ms;  /* 240ms modal scale/fade */
+  --dp-duration-backdrop: 280ms; /* slightly slower backdrop fade */
+}
+
 /* ── Surface Cards ── */
 
 .surface-card {
@@ -159,16 +174,35 @@ button {
   border: 1px solid var(--dp-border);
   border-radius: var(--dp-radius);
   box-shadow: var(--dp-card-shadow);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: border-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              background-color var(--dp-duration-micro) var(--dp-ease-micro);
 }
 
-.surface-card:hover {
+.surface-card-interactive {
+  background: var(--dp-surface);
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius);
+  box-shadow: var(--dp-card-shadow);
+  transition: border-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
+}
+
+.surface-card-interactive:hover {
   border-color: #c9c0ae;
-  box-shadow: var(--dp-shadow-lg);
+  /* Subtle 1-2px shadow lift without translateY */
+  box-shadow: 0 4px 12px -2px rgba(22, 21, 19, 0.08), 0 2px 6px -1px rgba(22, 21, 19, 0.04);
 }
 
-[data-theme="dark"] .surface-card:hover {
+.surface-card-interactive:active {
+  transform: scale(0.985);
+}
+
+[data-theme="dark"] .surface-card-interactive:hover {
   border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .surface-card-static {
@@ -187,6 +221,12 @@ button {
   line-height: 1.45;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              border-color var(--dp-duration-micro) var(--dp-ease-micro);
+}
+
+.sticky-note:hover {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.07);
 }
 
 /* Lavender Sticky Note (from reference) */
@@ -240,6 +280,7 @@ button {
   border: 1px solid var(--dp-border);
   max-width: 100%;
   overflow-x: auto;
+  position: relative;
 }
 
 .tab-bar__item {
@@ -255,16 +296,25 @@ button {
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  z-index: 1;
+  transition: color var(--dp-duration-micro) var(--dp-ease-micro),
+              background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
 }
 
 .tab-bar__item:hover:not(.tab-bar__item--active) {
   color: var(--dp-text);
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.tab-bar__item:active {
+  transform: scale(0.97);
 }
 
 [data-theme="dark"] .tab-bar__item:hover:not(.tab-bar__item--active) {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .tab-bar__item--active {
@@ -292,6 +342,9 @@ button {
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.02em;
+  transition: background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              border-color var(--dp-duration-micro) var(--dp-ease-micro),
+              color var(--dp-duration-micro) var(--dp-ease-micro);
 }
 
 .badge-elite,
@@ -332,7 +385,7 @@ button {
   font-size: 0.7rem;
 }
 
-/* ── Buttons Matching Reference ── */
+/* ── Buttons with Tactile Press Feedback (Scale 0.97) ── */
 
 .btn-primary {
   display: inline-flex;
@@ -347,14 +400,21 @@ button {
   border-radius: var(--dp-radius-sm);
   border: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow: 0 1px 3px rgba(222, 152, 39, 0.22);
-  transition: all 0.18s ease;
+  transition: background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
   white-space: nowrap;
+  user-select: none;
 }
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--dp-accent-hover);
-  transform: translateY(-1px);
   box-shadow: 0 3px 10px rgba(222, 152, 39, 0.32);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: 0 1px 2px rgba(222, 152, 39, 0.18);
 }
 
 .btn-secondary {
@@ -370,13 +430,40 @@ button {
   border-radius: var(--dp-radius-sm);
   border: 1px solid var(--dp-border);
   box-shadow: var(--dp-shadow-sm);
-  transition: all 0.18s ease;
+  transition: background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              border-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
   white-space: nowrap;
+  user-select: none;
 }
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--dp-text-3);
   background-color: var(--dp-surface-2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ── Expandable Sections (Grid-template-rows trick) ── */
+
+.expandable-section {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dp-duration-panel) var(--dp-ease-entrance);
+}
+
+.expandable-section[data-expanded="true"],
+.expandable-section.expanded {
+  grid-template-rows: 1fr;
+}
+
+.expandable-section-content {
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* ── Q&A Transcript ── */
@@ -425,14 +512,10 @@ button {
   border-top: 1px solid var(--dp-border-subtle);
   border-right: 1px solid var(--dp-border-subtle);
   border-bottom: 1px solid var(--dp-border-subtle);
+  box-shadow: var(--dp-card-shadow);
 }
 
-/* ── Repo Switcher ── */
-
-@keyframes dropdownIn {
-  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+/* ── Repo Switcher & Dropdown / Modals ── */
 
 .repo-switcher {
   position: relative;
@@ -450,7 +533,9 @@ button {
   font-size: 0.825rem;
   font-weight: 550;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: border-color var(--dp-duration-micro) var(--dp-ease-micro),
+              box-shadow var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
   white-space: nowrap;
   max-width: 260px;
 }
@@ -458,6 +543,10 @@ button {
 .repo-switcher__trigger:hover {
   border-color: var(--dp-accent);
   box-shadow: 0 0 0 3px var(--dp-accent-light);
+}
+
+.repo-switcher__trigger:active {
+  transform: scale(0.97);
 }
 
 .repo-switcher__indicator {
@@ -480,7 +569,8 @@ button {
   background: var(--dp-surface);
   box-shadow: var(--dp-shadow-lg);
   z-index: 100;
-  animation: dropdownIn 0.18s ease-out both;
+  transform-origin: top right;
+  animation: modalScaleIn var(--dp-duration-modal) var(--dp-ease-entrance) both;
 }
 
 .repo-switcher__option {
@@ -496,12 +586,18 @@ button {
   font-size: 0.8rem;
   font-weight: 450;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--dp-duration-micro) var(--dp-ease-micro),
+              color var(--dp-duration-micro) var(--dp-ease-micro),
+              transform 120ms var(--dp-ease-micro);
   text-align: left;
 }
 
 .repo-switcher__option:hover {
   background: var(--dp-surface-2);
+}
+
+.repo-switcher__option:active {
+  transform: scale(0.98);
 }
 
 .repo-switcher__option--active {
@@ -512,33 +608,131 @@ button {
   background: var(--dp-accent-light);
 }
 
-/* ── Animations ── */
+/* ── Modal & Drawer Animations ── */
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+.modal-backdrop {
+  animation: backdropFadeIn var(--dp-duration-backdrop) var(--dp-ease-entrance) both;
 }
+
+.modal-content {
+  animation: modalScaleIn var(--dp-duration-modal) var(--dp-ease-entrance) both;
+}
+
+/* ── Toasts ── */
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastFadeOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+.toast-enter {
+  animation: toastSlideIn var(--dp-duration-panel) var(--dp-ease-entrance) both;
+}
+
+.toast-exit {
+  animation: toastFadeOut 200ms var(--dp-ease-exit) both;
+}
+
+/* ── Route & Panel Cross-fade (250ms, 8px subtle shift) ── */
+
+@keyframes pageCrossFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes contentFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes contentMorph {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-page-enter {
+  animation: pageCrossFade var(--dp-duration-panel) var(--dp-ease-entrance) both;
+}
+
+.anim-fade-in {
+  animation: contentFadeIn var(--dp-duration-panel) var(--dp-ease-entrance) both;
+}
+
+.anim-slide-up {
+  animation: pageCrossFade var(--dp-duration-panel) var(--dp-ease-entrance) both;
+}
+
+.anim-scale-in {
+  animation: modalScaleIn var(--dp-duration-modal) var(--dp-ease-entrance) both;
+}
+
+.anim-morph {
+  animation: contentMorph var(--dp-duration-panel) var(--dp-ease-entrance) both;
+}
+
+/* ── Skeleton Shimmer (Morphing / Data Loading) ── */
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
-
-.anim-fade-in { animation: fadeIn 0.4s ease-out both; }
-.anim-slide-up { animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-scale-in { animation: scaleIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
-
-/* ── Skeleton Shimmer ── */
 
 .skeleton {
   background: linear-gradient(
@@ -548,8 +742,9 @@ button {
     var(--dp-surface-2) 75%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
+  animation: shimmer 1.5s var(--dp-ease-entrance) infinite;
   border-radius: var(--dp-radius-sm);
+  transition: opacity var(--dp-duration-panel) var(--dp-ease-entrance);
 }
 
 /* ── Scrollbars ── */
@@ -567,4 +762,17 @@ button {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--dp-text-2);
+}
+
+/* ── Prefers Reduced Motion Rule (Global compliance) ── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

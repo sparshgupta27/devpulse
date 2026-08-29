@@ -58,23 +58,23 @@ export function TopNav({ activeRepoId, subtitle }: { activeRepoId: string | null
         <div className="flex items-center gap-3 sm:gap-6">
           <nav className="hidden items-center gap-6 text-xs font-semibold text-[var(--dp-text-2)] md:flex">
             <a
-              className="relative flex flex-col items-center transition-colors hover:text-[var(--dp-text)] font-medium"
+              className="relative flex flex-col items-center transition-colors duration-150 hover:text-[var(--dp-text)] font-medium active:scale-[0.97]"
               href="/#repositories"
               onClick={(e) => handleScrollTo(e, "repositories")}
             >
               <span>Workspaces</span>
-              {/* Golden active dot */}
+              {/* Golden active dot with scale transition */}
               {!activeRepoId ? (
-                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)]" />
+                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)] transition-all duration-150" />
               ) : null}
             </a>
             {activeRepoId ? (
               <Link
-                className="relative flex flex-col items-center transition-colors hover:text-[var(--dp-text)] font-medium"
+                className="relative flex flex-col items-center transition-colors duration-150 hover:text-[var(--dp-text)] font-medium active:scale-[0.97]"
                 href={`/repo/${activeRepoId}`}
               >
                 <span>Insights</span>
-                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)]" />
+                <span className="mt-0.5 h-1 w-1 rounded-full bg-[var(--dp-accent)] transition-all duration-150" />
               </Link>
             ) : null}
           </nav>

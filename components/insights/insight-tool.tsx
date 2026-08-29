@@ -59,6 +59,7 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
   const [results, setResults] = useState<Partial<Record<QuestionKey, InsightResponse>>>({});
   const [loading, setLoading] = useState<Partial<Record<QuestionKey, boolean>>>({});
   const [error, setError] = useState<string | null>(null);
+  const [showCalculationDetails, setShowCalculationDetails] = useState(false);
 
   useEffect(() => {
     setResults({});
@@ -164,15 +165,15 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
       {/* Main Verdict & Evidence Content */}
       <div className="p-6">
         {isLoading && !active ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 anim-morph">
             <div className="skeleton h-10 w-2/3" />
             <div className="skeleton h-5 w-1/3" />
             <div className="skeleton mt-3 h-40 w-full" />
           </div>
         ) : active ? (
-          <div className="anim-fade-in flex flex-col gap-6">
+          <div className="anim-morph flex flex-col gap-6" key={`verdict-${activeQuestion}-${windowDays}`}>
             {/* Verdict Header Banner */}
-            <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 p-5">
+            <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 p-5 shadow-sm">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <div className="mb-1.5 flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[var(--dp-text-3)] font-semibold">
@@ -193,6 +194,51 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
                   {trendArrow(active.meta.trend)}
                 </div>
               </div>
+
+              {/* Expandable "How this is calculated" toggle button */}
+              <div className="mt-4 pt-3 border-t border-[var(--dp-border-subtle)] flex items-center justify-between">
+                <button
+                  className="flex items-center gap-2 text-xs font-semibold text-[var(--dp-text-2)] hover:text-[var(--dp-text)] transition-colors active:scale-[0.98]"
+                  onClick={() => setShowCalculationDetails(!showCalculationDetails)}
+                  type="button"
+                >
+                  <svg
+                    className="h-3.5 w-3.5 transition-transform duration-200"
+                    style={{
+                      transform: showCalculationDetails ? "rotate(90deg)" : "rotate(0deg)",
+                      transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)"
+                    }}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                  <span>How this verdict is calculated</span>
+                </button>
+                <span className="text-[11px] font-mono text-[var(--dp-text-3)]">
+                  Sample: {active.meta.sampleSize} PRs
+                </span>
+              </div>
+
+              {/* Smooth Expandable Section via grid-template-rows */}
+              <div
+                className="expandable-section"
+                data-expanded={showCalculationDetails}
+              >
+                <div className="expandable-section-content">
+                  <div className="mt-3 rounded-lg border border-[var(--dp-border-subtle)] bg-[var(--dp-surface)] p-3 text-xs text-[var(--dp-text-2)] leading-relaxed">
+                    <p className="font-semibold text-[var(--dp-text)] mb-1">📐 Operational Methodology</p>
+                    <p className="text-[11px] text-[var(--dp-text-3)]">
+                      Evaluated across a rolling {active.meta.windowDays}-day window of pull requests. Metrics filter out automated bots and draft pull requests.
+                      {active.meta.excluded ? ` Excluded from baseline: ${active.meta.excluded}.` : ""}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Evidence Data Table */}
@@ -203,7 +249,7 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
               </div>
 
               {active.evidence.rows.length > 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)]">
+                <div className="overflow-x-auto rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] shadow-sm">
                   <table className="w-full min-w-[500px] border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-[var(--dp-border)] bg-[var(--dp-surface-2)] text-left font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--dp-text-2)]">
@@ -217,7 +263,7 @@ export function InsightTool({ activeRepoId }: { activeRepoId: string | null }) {
                     <tbody className="divide-y divide-[var(--dp-border-subtle)] font-mono text-xs">
                       {active.evidence.rows.map((row, rowIdx) => (
                         <tr
-                          className="hover:bg-[var(--dp-surface-2)]/60 transition-colors"
+                          className="hover:bg-[var(--dp-surface-2)]/70 transition-colors duration-150"
                           key={rowIdx}
                         >
                           {row.map((cell, cellIdx) => (

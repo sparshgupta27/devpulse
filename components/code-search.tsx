@@ -306,10 +306,14 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               {suggestedQuestions.map((suggestion) => (
                 <button
-                  className="rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-1.5 font-mono text-xs text-[var(--dp-text-2)] shadow-sm transition-all hover:border-[var(--dp-accent)] hover:bg-[var(--dp-ochre-bg)] hover:text-[var(--dp-text)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 py-1.5 font-mono text-xs text-[var(--dp-text-2)] shadow-sm transition-all hover:border-[var(--dp-accent)] hover:bg-[var(--dp-ochre-bg)] hover:text-[var(--dp-text)] hover:shadow active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={isSearching || !activeRepoId}
                   key={suggestion}
                   onClick={() => searchCode(suggestion)}
+                  style={{
+                    transition:
+                      "background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1)"
+                  }}
                   type="button"
                 >
                   💬 {suggestion}
@@ -319,7 +323,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           </div>
         ) : (
           exchanges.map((exchange) => (
-            <div className="qa-entry anim-slide-up" key={exchange.id}>
+            <div className="qa-entry anim-morph" key={exchange.id}>
               <p className="qa-question">{exchange.query}</p>
               <div className="qa-answer shadow-sm">
                 <div className="text-[var(--dp-text)] leading-relaxed font-sans">{exchange.answer || "No grounded answer found for this question."}</div>
@@ -328,7 +332,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
                     <span className="text-[10px] uppercase font-bold text-[var(--dp-text-3)]">Grounded Citations</span>
                     {exchange.sources.map((source) => (
                       <div
-                        className="flex items-center justify-between gap-3 rounded-md bg-[var(--dp-surface)] border border-[var(--dp-border-subtle)] px-3 py-1.5 text-xs text-[var(--dp-text-2)]"
+                        className="flex items-center justify-between gap-3 rounded-md bg-[var(--dp-surface)] border border-[var(--dp-border-subtle)] px-3 py-1.5 text-xs text-[var(--dp-text-2)] shadow-sm hover:shadow transition-shadow duration-150"
                         key={source.id}
                       >
                         <span className="truncate">
@@ -348,7 +352,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
         )}
 
         {isSearching ? (
-          <div className="qa-answer flex items-center gap-2">
+          <div className="qa-answer flex items-center gap-2 anim-morph">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--dp-accent)]" />
             <span className="text-xs font-mono text-[var(--dp-text-2)]">Reading AST index and formulating grounded response...</span>
           </div>
@@ -358,7 +362,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
       {/* Search Input Bar */}
       <div className="flex gap-2.5 border-t border-[var(--dp-border)] bg-[var(--dp-surface)] p-4">
         <input
-          className="min-h-10 flex-1 rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 px-4 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] focus:border-[var(--dp-accent)] focus:bg-[var(--dp-surface)] focus:outline-none"
+          className="min-h-10 flex-1 rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface-2)]/50 px-4 py-2 text-sm text-[var(--dp-text)] placeholder:text-[var(--dp-text-3)] transition-all duration-150 focus:border-[var(--dp-accent)] focus:bg-[var(--dp-surface)] focus:outline-none"
           disabled={isSearching || isIndexing}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {

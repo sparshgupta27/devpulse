@@ -30,14 +30,19 @@ export function ThemeToggle() {
   return (
     <button
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] shadow-sm transition-all duration-200 hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] hover:shadow"
+      className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] text-[var(--dp-text-2)] shadow-sm hover:border-[var(--dp-accent)] hover:text-[var(--dp-accent)] hover:shadow active:scale-[0.95]"
       onClick={toggle}
+      style={{
+        transition:
+          "border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1)"
+      }}
       title={`Toggle theme (currently ${theme})`}
       type="button"
     >
       {theme === "dark" ? (
         <svg
-          className="h-4 w-4 transition-transform duration-300 hover:rotate-45"
+          className="h-4 w-4 transition-transform duration-200"
+          style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
           fill="none"
           stroke="currentColor"
           strokeLinecap="round"
@@ -50,7 +55,8 @@ export function ThemeToggle() {
         </svg>
       ) : (
         <svg
-          className="h-4 w-4 transition-transform duration-300 hover:-rotate-12"
+          className="h-4 w-4 transition-transform duration-200"
+          style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
           fill="none"
           stroke="currentColor"
           strokeLinecap="round"

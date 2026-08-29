@@ -48,9 +48,10 @@ const tabs: Array<{ key: WorkspaceTab; label: string; count?: string; icon: JSX.
 export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFullName: string }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("insights");
   const [owner, name] = repoFullName.includes("/") ? repoFullName.split("/") : [null, repoFullName];
+  const activeTabIndex = tabs.findIndex((t) => t.key === activeTab);
 
   return (
-    <section className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8">
+    <section className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 anim-page-enter">
       {/* Top Workspace Header Card */}
       <div className="surface-card overflow-hidden border border-[var(--dp-border)] shadow-sm">
         {/* Ochre Architectural Ribbon */}
@@ -58,7 +59,7 @@ export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFu
           <div className="flex items-center gap-3">
             <div className="flex gap-1">
               <span className="h-2 w-2 rounded-sm bg-[#1a1708]" />
-              <span className="h-2 w-2 rounded-sm bg-[#1a1708]/60" />
+              <span className="h-2 w-2 rounded-sm bg-[#1a1608]/60" />
             </div>
             <span>WORKSPACE / REPOSITORY / {repoFullName.toUpperCase()}</span>
           </div>
@@ -78,7 +79,7 @@ export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFu
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <Link className="text-xs font-mono text-[var(--dp-text-3)] hover:text-[var(--dp-accent)]" href="/">
+                <Link className="text-xs font-mono text-[var(--dp-text-3)] hover:text-[var(--dp-accent)] transition-colors duration-150" href="/">
                   ← Back to Workspaces
                 </Link>
               </div>
@@ -89,33 +90,51 @@ export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFu
             </div>
           </div>
 
-          {/* Architectural Segmented Tabs */}
-          <div className="tab-bar">
-            {tabs.map((tab) => (
-              <button
-                className={`tab-bar__item tab-bar__item--accent ${activeTab === tab.key ? "tab-bar__item--active" : ""}`}
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                type="button"
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            ))}
+          {/* Architectural Segmented Tabs with Smooth Pill Indicator */}
+          <div className="tab-bar isolate relative">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-[7px] bg-[var(--dp-accent)] shadow-sm"
+              style={{
+                top: "4px",
+                bottom: "4px",
+                left: `${4 + activeTabIndex * (100 / tabs.length)}%`,
+                width: `calc(${100 / tabs.length}% - 8px)`,
+                transition: "left 160ms cubic-bezier(0.16, 1, 0.3, 1)",
+                zIndex: 0,
+                boxShadow: "0 2px 6px rgba(222, 152, 39, 0.28)"
+              }}
+            />
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  className={`tab-bar__item z-10 ${
+                    isActive ? "text-[#1a1608] font-bold" : "text-[var(--dp-text-2)] hover:text-[var(--dp-text)]"
+                  }`}
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  type="button"
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Tab Panels */}
-      <div className={activeTab === "insights" ? "anim-fade-in" : "hidden"}>
+      {/* Tab Panels with Cross-Fade */}
+      <div className={activeTab === "insights" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-insights`}>
         <InsightTool activeRepoId={repoId} />
       </div>
 
-      <div className={activeTab === "chat" ? "anim-fade-in" : "hidden"}>
+      <div className={activeTab === "chat" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-chat`}>
         <CodeSearch activeRepoId={repoId} />
       </div>
 
-      <div className={activeTab === "graph" ? "anim-fade-in" : "hidden"}>
+      <div className={activeTab === "graph" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-graph`}>
         <CodebaseGraph activeRepoId={repoId} />
       </div>
 

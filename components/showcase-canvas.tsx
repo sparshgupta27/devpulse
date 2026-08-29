@@ -138,9 +138,10 @@ const modules: ModuleConfig[] = [
 export function ShowcaseCanvas() {
   const [activeKey, setActiveKey] = useState<ModuleKey>("review-velocity");
   const activeModule = modules.find((m) => m.key === activeKey) ?? modules[0];
+  const activeIndex = modules.findIndex((m) => m.key === activeKey);
 
   return (
-    <div className="surface-card overflow-hidden border border-[var(--dp-border)] shadow-md transition-all duration-300">
+    <div className="surface-card overflow-hidden border border-[var(--dp-border)] shadow-md">
       {/* Signature Golden Ribbon Bar */}
       <div className="editorial-ribbon">
         <div className="flex items-center gap-2.5">
@@ -149,7 +150,7 @@ export function ShowcaseCanvas() {
             <span className="h-2 w-2 rounded-none bg-[#1a1608]/70" />
             <span className="h-2 w-2 rounded-none bg-[#1a1608]/40" />
           </div>
-          <span className="font-mono text-xs tracking-wider transition-all duration-300">
+          <span className="font-mono text-xs tracking-wider">
             DEVPULSE / OPERATIONAL-SYSTEM / {activeModule.key.toUpperCase()}
           </span>
         </div>
@@ -160,49 +161,61 @@ export function ShowcaseCanvas() {
       </div>
 
       {/* Canvas Dot-Matrix Grid */}
-      <div className="canvas-grid grid grid-cols-1 md:grid-cols-[230px_1fr] min-h-[420px] border-t border-[var(--dp-border)]">
+      <div className="canvas-grid grid grid-cols-1 md:grid-cols-[240px_1fr] min-h-[420px] border-t border-[var(--dp-border)]">
         {/* Left Intelligence Modules Column */}
         <div className="border-b md:border-b-0 md:border-r border-[var(--dp-border)] bg-[var(--dp-surface-2)]/60 p-4 flex flex-col gap-4">
           <span className="text-[11px] font-mono font-bold tracking-widest text-[var(--dp-text-3)] uppercase select-none">
             INTELLIGENCE MODULES
           </span>
 
-          <div className="relative flex flex-col gap-1.5 font-sans">
+          <div className="relative flex flex-col gap-1.5 font-sans isolate">
+            {/* Smooth Sliding Active Pill Indicator */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 right-0 rounded-lg border border-[var(--dp-border)] bg-[var(--dp-surface)] shadow-sm"
+              style={{
+                height: "60px",
+                top: 0,
+                transform: `translateY(${activeIndex * 66}px)`,
+                transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)",
+                zIndex: 0
+              }}
+            />
+
             {modules.map((mod) => {
               const isActive = mod.key === activeKey;
               return (
                 <button
-                  className={`group relative flex flex-col rounded-lg p-3 text-left transition-all duration-250 ease-out ${
+                  className={`group relative z-10 flex flex-col rounded-lg p-3 text-left ${
                     isActive
-                      ? "bg-[var(--dp-surface)] border border-[var(--dp-border)] shadow-sm scale-[1.02]"
-                      : "hover:bg-[var(--dp-surface)]/70 hover:translate-x-0.5 border border-transparent"
+                      ? "text-[var(--dp-text)]"
+                      : "text-[var(--dp-text-2)] hover:text-[var(--dp-text)]"
                   }`}
                   key={mod.key}
                   onClick={() => setActiveKey(mod.key)}
+                  style={{
+                    height: "60px",
+                    transition:
+                      "color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1)"
+                  }}
                   type="button"
                 >
-                  <div className="flex items-center gap-2 text-xs font-bold transition-colors">
+                  <div className="flex items-center gap-2 text-xs font-bold">
                     <span
-                      className={`h-2 w-2 transition-all duration-250 ${
+                      className={`h-2 w-2 rounded-none transition-transform duration-150 ${
                         isActive
-                          ? "bg-[var(--dp-text)] scale-110"
-                          : "bg-[var(--dp-text-3)] group-hover:bg-[var(--dp-text-2)]"
+                          ? "bg-[var(--dp-accent)] scale-100"
+                          : "bg-[var(--dp-text-3)] group-hover:bg-[var(--dp-text-2)] scale-75"
                       }`}
+                      style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
                     />
-                    <span
-                      className={`${
-                        isActive
-                          ? "text-[var(--dp-text)]"
-                          : "text-[var(--dp-text-2)] group-hover:text-[var(--dp-text)]"
-                      }`}
-                    >
-                      {mod.title}
-                    </span>
+                    <span>{mod.title}</span>
                   </div>
                   <span
-                    className={`text-[10px] font-mono block mt-0.5 pl-4 transition-colors ${
+                    className={`text-[10px] font-mono block mt-0.5 pl-4 transition-colors duration-150 ${
                       isActive ? "text-[var(--dp-accent)] font-semibold" : "text-[var(--dp-text-3)]/80"
                     }`}
+                    style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
                   >
                     {mod.badge}
                   </span>
@@ -215,28 +228,29 @@ export function ShowcaseCanvas() {
         {/* Main Interactive Diagram Canvas */}
         <div className="relative p-6 flex flex-col justify-between overflow-hidden">
           <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--dp-text-3)] flex items-center justify-between select-none">
-            <span className="font-semibold text-[var(--dp-text-2)] transition-all duration-300">
+            <span className="font-semibold text-[var(--dp-text-2)]">
               {activeModule.diagramTitle}
             </span>
-            <span className="badge badge-mono text-[10px] transition-all duration-300">
+            <span className="badge badge-mono text-[10px]">
               {activeModule.diagramStatus}
             </span>
           </div>
 
-          {/* Central Flowchart Diagram with Smooth Keyed Entrance */}
+          {/* Central Flowchart Diagram with Morphing Entrance */}
           <div
-            className="my-8 flex flex-col items-center justify-center gap-4 transition-all duration-300 anim-fade-in"
+            className="my-8 flex flex-col items-center justify-center gap-4 anim-morph"
             key={`diagram-${activeModule.key}`}
           >
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-sans text-xs">
               {activeModule.steps.map((step, idx) => (
                 <div className="flex items-center gap-2 sm:gap-3" key={idx}>
                   <div
-                    className={`rounded transition-all duration-200 cursor-default select-none ${
+                    className={`rounded transition-all duration-150 cursor-default select-none ${
                       step.isAccent
-                        ? "bg-[var(--dp-accent)] px-4 sm:px-5 py-2 font-bold text-[#1a1608] shadow-sm hover:scale-105"
-                        : "border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 sm:px-3.5 py-2 text-[var(--dp-text)] font-semibold shadow-sm hover:border-[var(--dp-accent)]"
+                        ? "bg-[var(--dp-accent)] px-4 sm:px-5 py-2 font-bold text-[#1a1608] shadow-sm hover:shadow-md active:scale-[0.97]"
+                        : "border border-[var(--dp-border)] bg-[var(--dp-surface)] px-3 sm:px-3.5 py-2 text-[var(--dp-text)] font-semibold shadow-sm hover:border-[var(--dp-accent)] hover:shadow active:scale-[0.97]"
                     }`}
+                    style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
                   >
                     {step.label}
                   </div>
@@ -255,14 +269,14 @@ export function ShowcaseCanvas() {
 
           {/* Bottom Canvas Row: Sticky Notes & Mini Chat Card */}
           <div
-            className="grid gap-4 sm:grid-cols-[1fr_280px] items-end transition-all duration-300 anim-slide-up"
+            className="grid gap-4 sm:grid-cols-[1fr_280px] items-end anim-morph"
             key={`bottom-${activeModule.key}`}
           >
             {/* Sticky Notes Container */}
             <div className="flex flex-wrap gap-3">
               {/* Sticky Note 1 */}
               <div
-                className={`sticky-note max-w-[220px] transition-transform duration-200 hover:-translate-y-0.5 ${
+                className={`sticky-note max-w-[220px] ${
                   activeModule.sticky1.type === "lavender"
                     ? "sticky-note-lavender"
                     : activeModule.sticky1.type === "amber"
@@ -276,7 +290,7 @@ export function ShowcaseCanvas() {
 
               {/* Sticky Note 2 */}
               <div
-                className={`sticky-note max-w-[190px] transition-transform duration-200 hover:-translate-y-0.5 ${
+                className={`sticky-note max-w-[190px] ${
                   activeModule.sticky2.type === "sky"
                     ? "sticky-note-sky"
                     : activeModule.sticky2.type === "lavender"
@@ -289,8 +303,8 @@ export function ShowcaseCanvas() {
               </div>
             </div>
 
-            {/* Right Chat Card from Reference */}
-            <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] p-3.5 shadow-sm text-xs font-sans transition-all duration-200 hover:shadow-md">
+            {/* Right Chat Card */}
+            <div className="rounded-xl border border-[var(--dp-border)] bg-[var(--dp-surface)] p-3.5 shadow-sm text-xs font-sans transition-all duration-150 hover:shadow-md">
               <div className="text-[10px] font-mono text-[var(--dp-text-3)] uppercase font-bold tracking-wider mb-1.5 flex items-center justify-between">
                 <span>CODEBASE AGENT CITATION</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--dp-emerald)]" />

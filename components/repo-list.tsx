@@ -65,20 +65,23 @@ export function RepoList() {
     <div className="grid gap-3.5 sm:grid-cols-2">
       {repos.map((repo, idx) => (
         <Link
-          className="surface-card anim-scale-in group relative flex items-center justify-between gap-4 p-4.5 transition-all duration-200 hover:border-[var(--dp-accent)] hover:-translate-y-0.5"
+          className="surface-card group relative flex items-center justify-between gap-4 p-4.5 hover:border-[var(--dp-accent)] hover:shadow-md active:scale-[0.985]"
           href={`/repo/${repo.id}`}
           key={repo.id}
-          style={{ animationDelay: `${idx * 0.05}s` }}
+          style={{
+            transition:
+              "border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1)"
+          }}
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-surface-2)] border border-[var(--dp-border)] text-[var(--dp-text-2)] group-hover:bg-[var(--dp-ochre-bg)] group-hover:text-[var(--dp-accent)] group-hover:border-[var(--dp-accent)]/40 transition-colors">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--dp-surface-2)] border border-[var(--dp-border)] text-[var(--dp-text-2)] group-hover:bg-[var(--dp-ochre-bg)] group-hover:text-[var(--dp-accent)] group-hover:border-[var(--dp-accent)]/40 transition-colors duration-150">
               <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
               </svg>
             </div>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[var(--dp-text)] group-hover:text-[var(--dp-ochre)] transition-colors">
+              <p className="truncate text-sm font-bold text-[var(--dp-text)] group-hover:text-[var(--dp-ochre)] transition-colors duration-150">
                 {repo.fullName}
               </p>
               <p className="text-[11px] text-[var(--dp-text-3)] font-mono mt-0.5">
@@ -91,9 +94,9 @@ export function RepoList() {
             {repo.backfillStatus === "in_progress" ? (
               <span className="badge badge-warn">syncing</span>
             ) : (
-              <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--dp-border)] text-[var(--dp-text-3)] group-hover:border-[var(--dp-accent)] group-hover:text-[var(--dp-accent)] transition-colors">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--dp-border)] text-[var(--dp-text-3)] group-hover:border-[var(--dp-accent)] group-hover:text-[var(--dp-accent)] transition-colors duration-150">
                 <svg
-                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                  className="h-3.5 w-3.5"
                   fill="none"
                   stroke="currentColor"
                   strokeLinecap="round"
