@@ -4,7 +4,8 @@ const optional: Record<string, string> = {
   GROQ_API_KEY: "Codebase Q&A answers and indexing are disabled.",
   "MISTRAL_API_KEY|GEMINI_API_KEY": "Codebase Q&A falls back to hash-based embeddings, which retrieve far worse.",
   GITHUB_WEBHOOK_SECRET: "Webhooks are rejected and new repos get no live updates.",
-  REDIS_URL: "Caching and the job queue try redis://localhost:6379."
+  REDIS_URL: "Caching and the job queue try redis://localhost:6379.",
+  "INNGEST_EVENT_KEY|INNGEST_DEV": "Indexing runs in-process, which never finishes on serverless hosts such as Vercel."
 };
 
 export function checkEnvironment() {

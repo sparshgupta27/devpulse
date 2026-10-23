@@ -21,7 +21,7 @@ const runSummarySelect = {
 
 export type IndexRunSummary = Prisma.IndexRunGetPayload<{ select: typeof runSummarySelect }>;
 
-class RunSupersededError extends Error {}
+export class RunSupersededError extends Error {}
 
 async function failStaleRuns(repoId: string, db: Prisma.TransactionClient = prisma) {
   const { count } = await db.indexRun.updateMany({
@@ -172,9 +172,9 @@ export async function prepareRun(runId: string) {
 }
 
 // Step 2 (repeated): embed one batch. Returns false once nothing is left to embed.
-export async function embedRunBatch(runId: string) {
+export async function embedRunBatch(runId: string, maxRetries?: number) {
   const { embedNextBatch, countStagedChunks } = await import("@/lib/embeddings");
-  const embeddedNow = await embedNextBatch(runId);
+  const embeddedNow = await embedNextBatch(runId, maxRetries);
   const { total, embedded } = await countStagedChunks(runId);
   await heartbeat(runId, { chunksTotal: total, chunksDone: embedded });
   return embeddedNow > 0;
@@ -207,11 +207,15 @@ export async function failRun(runId: string, error: unknown) {
   await finishRun(runId, { status: "failed", error: describeError(error) });
 }
 
+export async function getRunState(runId: string) {
+  const { status, stage } = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { status: true, stage: true } });
+  return { isRunning: status === "running", needsPrepare: stage === "queued" || stage === "fetching" };
+}
+
 // Never throws: the outcome is recorded on the IndexRun row and mirrored to Repo.codeIndexStatus.
 export async function runIndex(runId: string) {
   try {
-    const { stage } = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { stage: true } });
-    if (stage === "queued" || stage === "fetching") await prepareRun(runId);
+    if ((await getRunState(runId)).needsPrepare) await prepareRun(runId);
     while (await embedRunBatch(runId)) {
       // Keep embedding until every staged chunk has a vector.
     }

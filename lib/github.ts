@@ -63,6 +63,8 @@ export type GitHubCommitFile = {
   changes: number;
 };
 
+const GITHUB_TIMEOUT_MS = 30_000;
+
 const githubApiHeaders = {
   Accept: "application/vnd.github+json",
   "X-GitHub-Api-Version": "2022-11-28"
@@ -87,6 +89,7 @@ export function getGitHubOAuthConfig() {
 
 export async function githubFetch<T>(endpoint: string, token: string, options: RequestInit = {}) {
   const response = await fetch(`https://api.github.com${endpoint}`, {
+    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     ...options,
     headers: {
       ...githubApiHeaders,
@@ -304,6 +307,7 @@ export async function fetchGitHubFileContent(
   const response = await fetch(
     `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodeURIComponent(filePath)}`,
     {
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         ...githubApiHeaders,
         Accept: "application/vnd.github.raw+json",

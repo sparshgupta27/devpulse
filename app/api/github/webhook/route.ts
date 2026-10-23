@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requestIndexingFromWebhook } from "@/lib/jobs/dispatch";
 import { enqueueGitHubEvent } from "@/lib/queue";
 import { isGitHubWebhookConfigured, storeGitHubEvent, verifyGitHubSignature } from "@/lib/webhook";
 
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     // Keep the Code Q&A index fresh: a repo that has already been indexed once
     // should pick up new commits instead of silently answering from a stale snapshot.
     if (event === "push" && repo.codeIndexStatus === "complete") {
-      await enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id });
+      await requestIndexingFromWebhook(repo.id);
     }
 
     return NextResponse.json({ status: "queued", event, repoId: repo.id });

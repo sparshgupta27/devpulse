@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getIndexState, runIndex, startIndexRun } from "@/lib/indexing";
+import { getIndexState } from "@/lib/indexing";
+import { startIndexing } from "@/lib/jobs/dispatch";
 import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +43,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Add GROQ_API_KEY to .env before indexing." }, { status: 503 });
   }
 
-  const { run, started } = await startIndexRun(repo.id);
-
-  // In-process: completes on a long-lived server (next dev / next start), but serverless hosts freeze it after the response.
-  if (started) void runIndex(run.id);
+  const { run, started } = await startIndexing(repo.id);
 
   return NextResponse.json({ status: "in_progress", repoId: repo.id, run, alreadyRunning: !started });
 }

@@ -13,10 +13,17 @@ type EmbeddingProvider = {
   model: string;
   batchSize: number;
   minDelayMs: number;
-  embed: (texts: string[], taskType: TaskType) => Promise<number[][]>;
+  embed: (texts: string[], taskType: TaskType, maxRetries?: number) => Promise<number[][]>;
 };
 
 export class EmbeddingQuotaError extends Error {}
+
+// A short-term (per-minute) limit: safe to retry after `retryAfterMs`.
+export class EmbeddingRateLimitError extends EmbeddingQuotaError {
+  constructor(message: string, readonly retryAfterMs: number) {
+    super(message);
+  }
+}
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -57,10 +64,12 @@ async function postWithRetry(
   url: string,
   init: RequestInit,
   providerName: string,
-  retryDelayFromBody: (body: string) => number | null = () => null
+  retryDelayFromBody: (body: string) => number | null = () => null,
+  maxRetries = MAX_RATE_LIMIT_RETRIES
 ): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
-    const response = await fetch(url, init);
+    // Without a timeout, a half-open connection stalls indexing for minutes instead of failing and retrying.
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
     if (response.ok) return response;
 
     const body = await response.text();
@@ -69,11 +78,15 @@ async function postWithRetry(
       if (/PerDay|per day|daily/i.test(body)) {
         throw new EmbeddingQuotaError(`${providerName} daily embedding quota reached. Progress is saved; retry later to resume.`);
       }
-      if (attempt < MAX_RATE_LIMIT_RETRIES) {
-        await sleep(retryDelayFromBody(body) ?? 15000 * (attempt + 1));
+      const delayMs = retryDelayFromBody(body) ?? 15000 * (attempt + 1);
+      if (attempt < maxRetries) {
+        await sleep(delayMs);
         continue;
       }
-      throw new EmbeddingQuotaError(`${providerName} rate limit persisted after retries. Progress is saved; retry to resume.`);
+      throw new EmbeddingRateLimitError(
+        `${providerName} rate limit persisted after retries. Progress is saved; retry to resume.`,
+        delayMs
+      );
     }
 
     throw new Error(`${providerName} embeddings request failed (${response.status}): ${body.slice(0, 300)}`);
@@ -84,7 +97,7 @@ const geminiProvider = (apiKey: string): EmbeddingProvider => ({
   model: "gemini-embedding-001",
   batchSize: 25,
   minDelayMs: 200,
-  async embed(texts, taskType) {
+  async embed(texts, taskType, maxRetries) {
     const response = await postWithRetry(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents",
       {
@@ -100,7 +113,8 @@ const geminiProvider = (apiKey: string): EmbeddingProvider => ({
         })
       },
       "Gemini",
-      parseGeminiRetryDelayMs
+      parseGeminiRetryDelayMs,
+      maxRetries
     );
     const data = (await response.json()) as { embeddings: Array<{ values: number[] }> };
     return data.embeddings.map((item) => normalize(item.values));
@@ -111,7 +125,7 @@ const mistralProvider = (apiKey: string): EmbeddingProvider => ({
   model: "codestral-embed",
   batchSize: 32,
   minDelayMs: 1100,
-  async embed(texts) {
+  async embed(texts, _taskType, maxRetries) {
     const response = await postWithRetry(
       "https://api.mistral.ai/v1/embeddings",
       {
@@ -124,7 +138,9 @@ const mistralProvider = (apiKey: string): EmbeddingProvider => ({
           output_dtype: "float"
         })
       },
-      "Mistral"
+      "Mistral",
+      undefined,
+      maxRetries
     );
     const data = (await response.json()) as { data: Array<{ index: number; embedding: number[] }> };
     return [...data.data].sort((a, b) => a.index - b.index).map((item) => normalize(item.embedding));
@@ -210,7 +226,8 @@ export async function countStagedChunks(runId: string) {
 }
 
 // Returns how many chunks were embedded; 0 means the run has nothing left to embed.
-export async function embedNextBatch(runId: string) {
+// Durable job steps pass maxRetries 0 so the job runner, not this process, waits out rate limits.
+export async function embedNextBatch(runId: string, maxRetries?: number) {
   const provider = getEmbeddingProvider();
   const pending = await prisma.$queryRaw<Array<{ id: string; filePath: string; language: string; functionName: string | null; content: string }>>`
     SELECT "id", "filePath", "language", "functionName", "content" FROM "CodeChunk"
@@ -220,7 +237,7 @@ export async function embedNextBatch(runId: string) {
   `;
   if (pending.length === 0) return 0;
 
-  const embeddings = await provider.embed(pending.map(chunkEmbeddingText), "RETRIEVAL_DOCUMENT");
+  const embeddings = await provider.embed(pending.map(chunkEmbeddingText), "RETRIEVAL_DOCUMENT", maxRetries);
   if (embeddings.length !== pending.length) {
     throw new Error(`Embedding count mismatch: got ${embeddings.length} for ${pending.length} chunks`);
   }
