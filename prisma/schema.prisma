@@ -75,7 +75,7 @@ model GitHubEvent {
   id          String   @id @default(cuid())
   repoId      String
   type        String
-  githubId    String?
+  githubId    String?  @unique
   payload     Json
   receivedAt  DateTime @default(now())
   repo        Repo     @relation(fields: [repoId], references: [id])

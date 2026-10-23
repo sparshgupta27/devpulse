@@ -85,7 +85,7 @@ export function RepoList() {
                 {repo.fullName}
               </p>
               <p className="text-[11px] text-[var(--dp-text-3)] font-mono mt-0.5">
-                Review Insights · AST Chat · Dep Graph
+                Review Insights · Code Q&amp;A · Dep Graph
               </p>
             </div>
           </div>

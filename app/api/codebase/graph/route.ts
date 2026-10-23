@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
+import { findAccessibleRepo } from "@/lib/access";
 import { cachedFetch } from "@/lib/redis";
 import {
   buildDependencyGraph,
@@ -17,25 +18,16 @@ import { fetchGitHubFileContent, fetchGitHubRepoTree } from "@/lib/github";
 
 export const dynamic = "force-dynamic";
 
-async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
-  if (!requestedRepoId || requestedRepoId === "all") return null;
-
-  const where = userId
-    ? { OR: [{ members: { some: { userId } } }, { githubId: { startsWith: "demo-repo-" } }] }
-    : { githubId: { startsWith: "demo-repo-" } };
-
-  return prisma.repo.findFirst({
-    where: { ...where, id: requestedRepoId },
-    select: {
-      id: true,
-      owner: true,
-      name: true,
-      githubId: true,
-      members: {
-        where: { user: { githubAccessToken: { not: null } } },
-        select: { user: { select: { githubAccessToken: true } } },
-        take: 1
-      }
+function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
+  return findAccessibleRepo(userId, requestedRepoId, {
+    id: true,
+    owner: true,
+    name: true,
+    githubId: true,
+    members: {
+      where: { user: { githubAccessToken: { not: null } } },
+      select: { user: { select: { githubAccessToken: true } } },
+      take: 1
     }
   });
 }

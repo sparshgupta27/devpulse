@@ -27,7 +27,7 @@ export default function Home() {
           {/* Right Column: Narrative & Dual CTAs */}
           <div className="flex flex-col gap-5 lg:pb-1">
             <p className="text-[0.95rem] leading-relaxed text-[var(--dp-text-2)] font-normal">
-              Grounded engineering intelligence directly from your GitHub event stream. Uncover review bottlenecks, question codebases with AST citations, and explore architecture structure.
+              Grounded engineering intelligence directly from your GitHub event stream. Uncover review bottlenecks, question codebases with file-and-line citations, and explore architecture structure.
             </p>
 
             <HeroActions />

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { findAccessibleRepo } from "@/lib/access";
 import { getSessionUserId } from "@/lib/session";
 import { cachedFetch } from "@/lib/redis";
 import { computeThisWeek } from "@/lib/insights/queries/thisWeek";
@@ -25,17 +25,7 @@ export async function GET(request: NextRequest, { params }: { params: { repoId: 
     return NextResponse.json({ message: "Unknown insight question." }, { status: 404 });
   }
 
-  const userId = getSessionUserId();
-  const repo = await prisma.repo.findFirst({
-    where: {
-      id: params.repoId,
-      OR: [
-        ...(userId ? [{ members: { some: { userId } } }] : []),
-        { githubId: { startsWith: "demo-repo-" } }
-      ]
-    },
-    select: { id: true }
-  });
+  const repo = await findAccessibleRepo(getSessionUserId(), params.repoId, { id: true });
 
   if (!repo) {
     return NextResponse.json({ message: "Repository not found." }, { status: 404 });

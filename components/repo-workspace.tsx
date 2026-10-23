@@ -22,7 +22,7 @@ const tabs: Array<{ key: WorkspaceTab; label: string; count?: string; icon: JSX.
   {
     key: "chat",
     label: "Codebase Q&A",
-    count: "AST grounded",
+    count: "source cited",
     icon: (
       <svg fill="none" height={15} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} viewBox="0 0 24 24" width={15}>
         <rect height="16" rx="2" width="18" x="3" y="4" />

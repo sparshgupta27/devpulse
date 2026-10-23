@@ -77,31 +77,32 @@ const modules: ModuleConfig[] = [
   },
   {
     key: "ast-qa",
-    title: "AST Codebase Q&A",
-    badge: "SYNTAX · CITATIONS",
-    diagramTitle: "PIPELINE / AST-INDEXER",
+    title: "Codebase Q&A",
+    badge: "STRUCTURE · CITATIONS",
+    diagramTitle: "PIPELINE / CODE-INDEXER",
     diagramStatus: "GROUNDED · RAG",
     steps: [
-      { label: "AST CHUNK" },
+      { label: "STRUCTURE CHUNK" },
       { label: "EMBEDDING" },
-      { label: "SIMILARITY >90%?", isBranch: true, branchText: "MATCH ➔" },
+      { label: "RELEVANT?", isBranch: true, branchText: "TOP MATCHES ➔" },
       { label: "SOURCE CONTEXT" },
-      { label: "VERIFY", isAccent: true }
+      { label: "CITE", isAccent: true }
     ],
     sticky1: {
       type: "lavender",
-      label: "🧠 Syntax Chunking",
-      text: "Chunks adhere to function & class boundaries so citations never split critical control flow."
+      label: "🧠 Structure-aware chunks",
+      text: "Chunks follow top-level function, class, and heading boundaries, so citations rarely cut through control flow."
     },
     sticky2: {
       type: "sky",
-      label: "✅ Zero Hallucinations",
-      text: "Every answer quotes exact file paths, line numbers, and function signatures."
+      label: "✅ Cited answers",
+      text: "Every claim cites a file and line range, and the answer says so when the indexed code doesn't cover the question."
     },
     chat: {
       prompt: "Where is GitHub webhook signature verification handled?",
-      response: "In lib/github.ts:88-124 using createHmac('sha256') to validate the X-Hub-Signature-256 header.",
-      citation: "lib/github.ts:88-124 (96% semantic match)"
+      response:
+        "In lib/webhook.ts:67-80, verifyGitHubSignature recomputes an HMAC-SHA256 of the raw body with GITHUB_WEBHOOK_SECRET and compares it to the X-Hub-Signature-256 header in constant time.",
+      citation: "lib/webhook.ts:67-80 (verifyGitHubSignature)"
     }
   },
   {

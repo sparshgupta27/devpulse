@@ -1,9 +1,12 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { isTransientDbError, prisma } from "@/lib/prisma";
 import type { CodeChunkInput } from "@/lib/chunker";
 
 // Longer than the worst-case embedding retry backoff, so a slow-but-alive run is never declared dead.
 const STALE_AFTER_MS = 5 * 60_000;
+
+// Prisma's 5s default is too tight for a few round trips to a remote serverless database on a slow link.
+const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 const runSummarySelect = {
   id: true,
@@ -82,7 +85,7 @@ export async function startIndexRun(repoId: string) {
 
     await tx.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "in_progress" } });
     return { run, started: true };
-  });
+  }, TRANSACTION_OPTIONS);
 }
 
 export async function getIndexState(repoId: string) {
@@ -200,7 +203,7 @@ async function finishRun(runId: string, data: { status: "complete" | "failed"; e
     if (count > 0) {
       await tx.repo.update({ where: { id: run.repoId }, data: { codeIndexStatus: data.status } });
     }
-  });
+  }, TRANSACTION_OPTIONS);
 }
 
 export async function failRun(runId: string, error: unknown) {
@@ -212,14 +215,27 @@ export async function getRunState(runId: string) {
   return { isRunning: status === "running", needsPrepare: stage === "queued" || stage === "fetching" };
 }
 
+// Every step is safe to repeat (staging clears first, embedding only picks unembedded rows, activation is guarded),
+// so a dropped database connection costs a retry instead of the whole run.
+async function retryTransient<T>(step: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await step();
+    } catch (error) {
+      if (attempt >= attempts || !isTransientDbError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+}
+
 // Never throws: the outcome is recorded on the IndexRun row and mirrored to Repo.codeIndexStatus.
 export async function runIndex(runId: string) {
   try {
-    if ((await getRunState(runId)).needsPrepare) await prepareRun(runId);
-    while (await embedRunBatch(runId)) {
+    if ((await retryTransient(() => getRunState(runId))).needsPrepare) await retryTransient(() => prepareRun(runId));
+    while (await retryTransient(() => embedRunBatch(runId))) {
       // Keep embedding until every staged chunk has a vector.
     }
-    await completeRun(runId);
+    await retryTransient(() => completeRun(runId));
   } catch (error) {
     if (error instanceof RunSupersededError) return;
     console.error(`Index run ${runId} failed:`, error);

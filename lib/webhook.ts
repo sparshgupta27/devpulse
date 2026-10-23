@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 type GitHubRepository = {
@@ -113,16 +114,23 @@ export async function storeGitHubEvent(event: string, deliveryId: string | null,
 
   const repo = await upsertRepo(repository);
 
-  await prisma.gitHubEvent.create({
-    data: {
-      repoId: repo.id,
-      type: event,
-      githubId: deliveryId,
-      payload: payload as object
+  try {
+    await prisma.gitHubEvent.create({
+      data: {
+        repoId: repo.id,
+        type: event,
+        githubId: deliveryId,
+        payload: payload as object
+      }
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { repo, duplicate: true };
     }
-  });
+    throw error;
+  }
 
-  return repo;
+  return { repo, duplicate: false };
 }
 
 export async function ingestPush(payload: PushPayload) {

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import type { CodeChunkInput } from "@/lib/chunker";
 
 const EMBEDDING_DIMENSIONS = 1536;
@@ -182,7 +182,8 @@ function toVectorLiteral(embedding: number[]) {
   return `[${embedding.join(",")}]`;
 }
 
-const STAGE_INSERT_BATCH = 200;
+// Kept small: multi-hundred-KB statements were reset mid-upload on flaky links, and retries resend the whole batch.
+const STAGE_INSERT_BATCH = 50;
 
 // Staged rows are invisible to search until the run is activated, so Q&A keeps using the previous index meanwhile.
 export async function stageChunks(runId: string, repoId: string, chunks: CodeChunkInput[]) {
@@ -270,7 +271,7 @@ export async function searchChunks(repoId: string, query: string, limit = 5) {
   const embedding = await embedText(query, "RETRIEVAL_QUERY");
   const vector = toVectorLiteral(embedding);
 
-  const candidates = await prisma.$queryRaw<Array<{
+  const candidates = await withDbRetry(() => prisma.$queryRaw<Array<{
     filePath: string;
     functionName: string | null;
     content: string;
@@ -288,7 +289,7 @@ export async function searchChunks(repoId: string, query: string, limit = 5) {
       AND c."embedding" IS NOT NULL
     ORDER BY c."embedding" <=> ${vector}::vector
     LIMIT ${limit * 3}
-  `;
+  `);
 
   return candidates.filter((chunk) => Number(chunk.similarity) >= MIN_SIMILARITY).slice(0, limit);
 }

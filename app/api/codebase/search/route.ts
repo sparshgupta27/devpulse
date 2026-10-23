@@ -1,31 +1,15 @@
 import { NextResponse } from "next/server";
 import { cachedFetch } from "@/lib/redis";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { EmbeddingQuotaError, getEmbeddingProvider, searchChunks } from "@/lib/embeddings";
 import { answerWithContext } from "@/lib/llm";
 import { getSessionUserId } from "@/lib/session";
+import { findAccessibleRepo } from "@/lib/access";
+import { checkRateLimit, clientKey } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
-  const where = userId
-    ? {
-        OR: [
-          { members: { some: { userId } } },
-          { githubId: { startsWith: "demo-repo-" } }
-        ]
-      }
-    : { githubId: { startsWith: "demo-repo-" } };
-
-  if (requestedRepoId && requestedRepoId !== "all") {
-    return prisma.repo.findFirst({
-      where: { ...where, id: requestedRepoId },
-      select: { id: true }
-    });
-  }
-
-  return null;
-}
+const MAX_QUERY_LENGTH = 500;
 
 export async function POST(request: Request) {
   const userId = getSessionUserId();
@@ -35,20 +19,30 @@ export async function POST(request: Request) {
   if (!query || query.length < 3) {
     return NextResponse.json({ error: "Ask a question with at least 3 characters." }, { status: 400 });
   }
+  if (query.length > MAX_QUERY_LENGTH) {
+    return NextResponse.json({ error: `Keep questions under ${MAX_QUERY_LENGTH} characters.` }, { status: 400 });
+  }
 
   if (!process.env.GROQ_API_KEY) {
     return NextResponse.json({ error: "Add GROQ_API_KEY to .env to enable RAG Q&A." }, { status: 503 });
   }
 
-  const accessibleRepo = await getAccessibleRepo(userId, body.repoId);
-  const repoId = accessibleRepo?.id;
-  if (!repoId) {
+  const repo = await findAccessibleRepo(userId, body.repoId, { id: true, activeIndexRunId: true });
+  if (!repo) {
     return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
   }
 
-  const repo = await prisma.repo.findUniqueOrThrow({ where: { id: repoId }, select: { activeIndexRunId: true } });
-  const activeRun = repo.activeIndexRunId
-    ? await prisma.indexRun.findUnique({ where: { id: repo.activeIndexRunId }, select: { embeddingModel: true } })
+  const limit = await checkRateLimit("qa", clientKey(request, userId), 20, 600);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: `Too many questions. Try again in ${Math.ceil(limit.retryAfterSeconds / 60)} min.` },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+  const repoId = repo.id;
+  const activeRunId = repo.activeIndexRunId;
+  const activeRun = activeRunId
+    ? await withDbRetry(() => prisma.indexRun.findUnique({ where: { id: activeRunId }, select: { embeddingModel: true } }))
     : null;
   const currentModel = getEmbeddingProvider().model;
   if (activeRun?.embeddingModel && activeRun.embeddingModel !== currentModel) {

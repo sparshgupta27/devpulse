@@ -55,8 +55,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const repo = await storeGitHubEvent(event, deliveryId, payload);
-    if (!repo) return NextResponse.json({ message: "Repository not found." }, { status: 404 });
+    const stored = await storeGitHubEvent(event, deliveryId, payload);
+    if (!stored) return NextResponse.json({ message: "Repository not found." }, { status: 404 });
+    const { repo, duplicate } = stored;
+    if (duplicate) return NextResponse.json({ status: "duplicate", event, repoId: repo.id });
 
     await enqueueGitHubEvent({
       type: event as "push" | "pull_request" | "pull_request_review",
