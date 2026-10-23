@@ -25,7 +25,8 @@ export function isTransientDbError(error: unknown) {
   );
 }
 
-// Idempotent reads only: serverless Postgres poolers drop idle connections, and the first query on one fails.
+// Idempotent operations only (reads, upserts): serverless Postgres poolers drop idle connections,
+// and the first query on one fails.
 export async function withDbRetry<T>(read: () => Promise<T>): Promise<T> {
   try {
     return await read();

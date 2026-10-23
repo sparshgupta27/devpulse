@@ -52,9 +52,11 @@ type PullRequestReviewPayload = {
   repository: GitHubRepository;
   pull_request: {
     number: number;
+    user?: { login: string };
   };
   review: {
     submitted_at: string | null;
+    user?: { login: string } | null;
   };
 };
 
@@ -198,6 +200,11 @@ export async function ingestPullRequest(payload: PullRequestPayload) {
 
 export async function ingestPullRequestReview(payload: PullRequestReviewPayload) {
   const repo = await upsertRepo(payload.repository);
+
+  // A PR author reviewing their own PR isn't a first review (matches the historical backfill).
+  const reviewer = payload.review.user?.login;
+  if (reviewer && reviewer === payload.pull_request.user?.login) return { count: 0 };
+
   const submittedAt = payload.review.submitted_at ? new Date(payload.review.submitted_at) : new Date();
 
   return prisma.pullRequest.updateMany({

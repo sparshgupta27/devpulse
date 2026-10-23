@@ -4,6 +4,7 @@ import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { getSessionUserId } from "@/lib/session";
 import { findAccessibleRepo } from "@/lib/access";
+import { mapWithConcurrency } from "@/lib/concurrency";
 import { cachedFetch } from "@/lib/redis";
 import {
   buildDependencyGraph,
@@ -148,21 +149,6 @@ async function enrichWithFileSignals<T extends { nodes: { id: string }[] }>(
       topContributor: topAuthorByPath.get(node.id)?.author ?? null
     }))
   };
-}
-
-async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let cursor = 0;
-
-  async function worker() {
-    while (cursor < items.length) {
-      const current = cursor++;
-      results[current] = await fn(items[current]);
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
 }
 
 export async function GET(request: Request) {

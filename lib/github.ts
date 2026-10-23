@@ -31,21 +31,6 @@ export type GitHubRepo = {
   };
 };
 
-export type GitHubPullRequest = {
-  number: number;
-  node_id: string;
-  title: string;
-  state: string;
-  user: { login: string };
-  created_at: string;
-  updated_at: string;
-  closed_at: string | null;
-  merged_at: string | null;
-  additions?: number;
-  deletions?: number;
-  changed_files?: number;
-};
-
 export type GitHubCommit = {
   sha: string;
   commit: {
@@ -142,29 +127,24 @@ export async function installGitHubWebhook(owner: string, repo: string, token: s
   return created.id;
 }
 
-export async function fetchGitHubPullRequests(owner: string, repo: string, token: string, days = 90) {
-  const tokenFingerprint = createHash("sha256").update(token).digest("hex").slice(0, 16);
-  return cachedFetch(
-    `github:prs:${owner}:${repo}:${days}:${tokenFingerprint}`,
-    async () => {
-      const since = Date.now() - days * 24 * 60 * 60 * 1000;
-      const results: GitHubPullRequest[] = [];
+export async function githubGraphQL<T>(query: string, variables: Record<string, unknown>, token: string): Promise<T> {
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables })
+  });
 
-      for (let page = 1; page <= 20; page += 1) {
-        const prs = await githubFetch<GitHubPullRequest[]>(
-          `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=all&sort=updated&direction=desc&per_page=100&page=${page}`,
-          token
-        );
+  if (!response.ok) {
+    throw new Error(`GitHub GraphQL error ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  }
 
-        if (!prs.length) break;
-        results.push(...prs.filter((pr) => new Date(pr.created_at).getTime() >= since));
-        if (prs.length < 100 || new Date(prs[prs.length - 1].updated_at).getTime() < since) break;
-      }
-
-      return results;
-    },
-    600
-  );
+  const payload = (await response.json()) as { data?: T; errors?: Array<{ message: string }> };
+  if (payload.errors?.length) {
+    throw new Error(`GitHub GraphQL error: ${payload.errors.map((error) => error.message).join("; ")}`);
+  }
+  if (!payload.data) throw new Error("GitHub GraphQL returned no data.");
+  return payload.data;
 }
 
 export async function fetchGitHubCommits(owner: string, repo: string, token: string, days = 90) {
