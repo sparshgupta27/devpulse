@@ -7,8 +7,11 @@ export function getGroqClient() {
 }
 
 export async function answerWithContext(query: string, context: string) {
+  const model = process.env.GROQ_MODEL ?? "openai/gpt-oss-20b";
+  const isReasoningModel = model.startsWith("openai/gpt-oss");
+
   const response = await getGroqClient().chat.completions.create({
-    model: process.env.GROQ_MODEL ?? "openai/gpt-oss-20b",
+    model,
     messages: [
       {
         role: "system",
@@ -27,7 +30,9 @@ export async function answerWithContext(query: string, context: string) {
         content: `Code context:\n\n${context}\n\nQuestion: ${query}`
       }
     ],
-    max_tokens: 1024,
+    // Reasoning models spend completion tokens on hidden reasoning first; a small cap truncated or emptied answers.
+    max_completion_tokens: isReasoningModel ? 4096 : 1536,
+    ...(isReasoningModel ? { reasoning_effort: "medium" as const } : {}),
     temperature: 0.1
   });
 

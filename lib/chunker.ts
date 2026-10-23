@@ -93,13 +93,11 @@ export async function chunkRepository(root: string) {
   return chunks;
 }
 
-/**
- * Fetch and chunk a remote GitHub repository's files with concurrent batching for speed.
- */
 export async function chunkGitHubRepository(
   owner: string,
   name: string,
-  token: string
+  token: string,
+  onProgress?: (filesDone: number, filesTotal: number) => Promise<void>
 ): Promise<CodeChunkInput[]> {
   const { fetchGitHubRepoTree, fetchGitHubFileContent } = await import("@/lib/github");
 
@@ -122,8 +120,8 @@ export async function chunkGitHubRepository(
     return true;
   }).slice(0, maxFiles);
 
-  // Fetch files concurrently in batches of 10 for 10x speedup
   const CONCURRENCY = 10;
+  await onProgress?.(0, eligibleItems.length);
   for (let i = 0; i < eligibleItems.length; i += CONCURRENCY) {
     const batch = eligibleItems.slice(i, i + CONCURRENCY);
     const results = await Promise.allSettled(
@@ -140,6 +138,7 @@ export async function chunkGitHubRepository(
         chunks.push(...result.value);
       }
     }
+    await onProgress?.(Math.min(i + CONCURRENCY, eligibleItems.length), eligibleItems.length);
   }
 
   return chunks;

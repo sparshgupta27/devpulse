@@ -1,49 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { enqueueGitHubEvent } from "@/lib/queue";
+import { getIndexState, runIndex, startIndexRun } from "@/lib/indexing";
 import { getSessionUserId } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-
-async function runIndexingDirectly(repoId: string) {
-  try {
-    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "in_progress" } });
-    const repoData = await prisma.repo.findUnique({
-      where: { id: repoId },
-      select: {
-        owner: true,
-        name: true,
-        githubId: true,
-        members: {
-          where: { user: { githubAccessToken: { not: null } } },
-          select: { user: { select: { githubAccessToken: true } } },
-          take: 1
-        }
-      }
-    });
-
-    if (!repoData) return;
-
-    const token = repoData.members[0]?.user.githubAccessToken;
-    const isDemoRepo = repoData.githubId.startsWith("demo-repo-");
-
-    let chunks;
-    if (isDemoRepo || !token) {
-      const { chunkRepository } = await import("@/lib/chunker");
-      chunks = await chunkRepository(process.cwd());
-    } else {
-      const { chunkGitHubRepository } = await import("@/lib/chunker");
-      chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
-    }
-
-    const { indexCodeChunks } = await import("@/lib/embeddings");
-    await indexCodeChunks(repoId, chunks);
-    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "complete" } });
-  } catch (error) {
-    console.error("Direct indexing error:", error);
-    await prisma.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "failed" } }).catch(() => {});
-  }
-}
 
 async function getAccessibleRepo(userId: string | null, requestedRepoId?: string | null) {
   const where = userId
@@ -67,16 +27,10 @@ async function getAccessibleRepo(userId: string | null, requestedRepoId?: string
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const requestedRepoId = url.searchParams.get("repoId");
-  const repo = await getAccessibleRepo(getSessionUserId(), requestedRepoId);
+  const repo = await getAccessibleRepo(getSessionUserId(), url.searchParams.get("repoId"));
   if (!repo) return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
 
-  const [repoStatus, count] = await Promise.all([
-    prisma.repo.findUnique({ where: { id: repo.id }, select: { codeIndexStatus: true } }),
-    prisma.codeChunk.count({ where: { repoId: repo.id } })
-  ]);
-
-  return NextResponse.json({ repoId: repo.id, status: repoStatus?.codeIndexStatus ?? "pending", chunks: count });
+  return NextResponse.json({ repoId: repo.id, ...(await getIndexState(repo.id)) });
 }
 
 export async function POST(request: Request) {
@@ -88,11 +42,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Add GROQ_API_KEY to .env before indexing." }, { status: 503 });
   }
 
-  // Best-effort BullMQ enqueue (worker may not be running locally)
-  enqueueGitHubEvent({ type: "index_codebase", repoId: repo.id }).catch(() => {});
-  // Run indexing directly — intentionally not awaited so the POST returns immediately,
-  // but errors are caught inside runIndexingDirectly and update codeIndexStatus to "failed".
-  runIndexingDirectly(repo.id).catch(() => {});
+  const { run, started } = await startIndexRun(repo.id);
 
-  return NextResponse.json({ status: "in_progress", repoId: repo.id });
+  // In-process: completes on a long-lived server (next dev / next start), but serverless hosts freeze it after the response.
+  if (started) void runIndex(run.id);
+
+  return NextResponse.json({ status: "in_progress", repoId: repo.id, run, alreadyRunning: !started });
 }

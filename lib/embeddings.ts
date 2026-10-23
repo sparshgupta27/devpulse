@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { CodeChunkInput } from "@/lib/chunker";
 
@@ -88,29 +89,49 @@ export async function embedText(text: string, taskType: GeminiTaskType = "RETRIE
   return embedding;
 }
 
-export async function indexCodeChunks(repoId: string, chunks: CodeChunkInput[]) {
-  await prisma.codeChunk.deleteMany({ where: { repoId } });
+const EMBED_BATCH_SIZE = 25;
+const INSERT_BATCH_SIZE = 100;
 
-  for (let index = 0; index < chunks.length; index += 25) {
+export function chunkEmbeddingText(chunk: CodeChunkInput) {
+  return `File: ${chunk.filePath}\n\n${chunk.content}`;
+}
+
+export async function embedDocuments(texts: string[], onBatch?: (done: number, total: number) => Promise<void>) {
+  const embeddings: number[][] = [];
+
+  for (let index = 0; index < texts.length; index += EMBED_BATCH_SIZE) {
     if (index > 0) await sleep(200);
-
-    const batch = chunks.slice(index, index + 25);
-    const embeddings = await geminiEmbedBatch(
-      batch.map((chunk) => `File: ${chunk.filePath}\n\n${chunk.content}`),
-      "RETRIEVAL_DOCUMENT"
-    );
-
-    for (let item = 0; item < batch.length; item += 1) {
-      const chunk = batch[item];
-      const embedding = embeddings[item];
-      const vector = `[${embedding.join(",")}]`;
-
-      await prisma.$executeRaw`
-        INSERT INTO "CodeChunk" ("id", "repoId", "filePath", "functionName", "content", "startLine", "endLine", "language", "embedding")
-        VALUES (${randomUUID()}, ${repoId}, ${chunk.filePath}, ${chunk.functionName ?? null}, ${chunk.content}, ${chunk.startLine}, ${chunk.endLine}, ${chunk.language}, ${vector}::vector)
-      `;
-    }
+    embeddings.push(...(await geminiEmbedBatch(texts.slice(index, index + EMBED_BATCH_SIZE), "RETRIEVAL_DOCUMENT")));
+    await onBatch?.(embeddings.length, texts.length);
   }
+
+  return embeddings;
+}
+
+// One transaction, so an interrupted or failed re-index never leaves Q&A searching a partial index.
+export async function replaceCodeChunks(repoId: string, chunks: CodeChunkInput[], embeddings: number[][]) {
+  if (embeddings.length !== chunks.length) {
+    throw new Error(`Embedding count mismatch: ${embeddings.length} embeddings for ${chunks.length} chunks`);
+  }
+
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.codeChunk.deleteMany({ where: { repoId } });
+
+      for (let index = 0; index < chunks.length; index += INSERT_BATCH_SIZE) {
+        const rows = chunks.slice(index, index + INSERT_BATCH_SIZE).map((chunk, offset) => {
+          const vector = `[${embeddings[index + offset].join(",")}]`;
+          return Prisma.sql`(${randomUUID()}, ${repoId}, ${chunk.filePath}, ${chunk.functionName ?? null}, ${chunk.content}, ${chunk.startLine}, ${chunk.endLine}, ${chunk.language}, ${vector}::vector)`;
+        });
+
+        await tx.$executeRaw`
+          INSERT INTO "CodeChunk" ("id", "repoId", "filePath", "functionName", "content", "startLine", "endLine", "language", "embedding")
+          VALUES ${Prisma.join(rows)}
+        `;
+      }
+    },
+    { maxWait: 10_000, timeout: 120_000 }
+  );
 }
 
 // Deliberately low: real embedding cosine similarity for on-topic code/query

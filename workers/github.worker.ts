@@ -24,7 +24,7 @@ async function main() {
   const { prisma } = await import("../lib/prisma");
   const { ingestPullRequest, ingestPullRequestReview, ingestPush } = await import("../lib/webhook");
   const { backfillRepo } = await import("../lib/backfill");
-  const { indexCodeChunks } = await import("../lib/embeddings");
+  const { runIndex, startIndexRun } = await import("../lib/indexing");
 
   async function processJob(job: Job<GitHubJobData>) {
     switch (job.data.type) {
@@ -53,48 +53,8 @@ async function main() {
         return;
       }
       case "index_codebase": {
-        await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "in_progress" } });
-        try {
-          const repoData = await prisma.repo.findUnique({
-            where: { id: job.data.repoId },
-            select: {
-              owner: true,
-              name: true,
-              githubId: true,
-              members: {
-                where: { user: { githubAccessToken: { not: null } } },
-                select: { user: { select: { githubAccessToken: true } } },
-                take: 1
-              }
-            }
-          });
-          if (!repoData) throw new Error(`Repo ${job.data.repoId} not found`);
-
-          const token = repoData.members[0]?.user.githubAccessToken;
-          const isDemoRepo = repoData.githubId.startsWith("demo-repo-");
-
-          let chunks;
-          if (isDemoRepo) {
-            // Demo repos aren't real GitHub repos, so there's nothing to fetch —
-            // index DevPulse's own source as sample content for the Q&A demo.
-            const { chunkRepository } = await import("../lib/chunker");
-            chunks = await chunkRepository(process.cwd());
-          } else {
-            if (!token) {
-              throw new Error(
-                `No GitHub access token available for ${repoData.owner}/${repoData.name}. ` +
-                  "A connected member needs to sign in with GitHub again before this repo can be indexed."
-              );
-            }
-            const { chunkGitHubRepository } = await import("../lib/chunker");
-            chunks = await chunkGitHubRepository(repoData.owner, repoData.name, token);
-          }
-          await indexCodeChunks(job.data.repoId, chunks);
-          await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "complete" } });
-        } catch (error) {
-          await prisma.repo.update({ where: { id: job.data.repoId }, data: { codeIndexStatus: "failed" } });
-          throw error;
-        }
+        const { run, started } = await startIndexRun(job.data.repoId);
+        if (started) await runIndex(run.id);
         return;
       }
     }

@@ -36,6 +36,25 @@ model Repo {
   pullRequests PullRequest[]
   fileChanges FileChange[]
   codeChunks  CodeChunk[]
+  indexRuns   IndexRun[]
+}
+
+model IndexRun {
+  id          String    @id @default(cuid())
+  repoId      String
+  status      String    @default("running")
+  stage       String    @default("queued")
+  filesTotal  Int       @default(0)
+  filesDone   Int       @default(0)
+  chunksTotal Int       @default(0)
+  chunksDone  Int       @default(0)
+  error       String?
+  startedAt   DateTime  @default(now())
+  heartbeatAt DateTime  @default(now())
+  finishedAt  DateTime?
+  repo        Repo      @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId, startedAt])
 }
 
 model RepoMember {

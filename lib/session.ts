@@ -6,7 +6,11 @@ export const sessionCookieName = "devpulse_session";
 export const oauthStateCookieName = "devpulse_oauth_state";
 
 function getSessionSecret() {
-  return process.env.NEXTAUTH_SECRET || "devpulse-default-session-secret-key-32-chars-long";
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (secret) return secret;
+  // A public fallback secret would let anyone forge a session cookie for any user id.
+  if (process.env.NODE_ENV === "production") throw new Error("NEXTAUTH_SECRET must be set in production.");
+  return "devpulse-dev-only-session-secret";
 }
 
 export function sign(value: string) {
@@ -66,27 +70,12 @@ export function validateOAuthState(state: string | null) {
   if (!state) return false;
 
   try {
-    const rawCookie = cookies().get(oauthStateCookieName)?.value;
-    const storedState = verifySignedValue(rawCookie);
+    const storedState = verifySignedValue(cookies().get(oauthStateCookieName)?.value);
     cookies().delete(oauthStateCookieName);
-
-    // If state cookie matches or if state is a valid 48-char hex string in dev mode
-    if (storedState && state === storedState) {
-      return true;
-    }
-
-    // Graceful fallback for localhost cross-site cookie partitioning
-    if (process.env.NODE_ENV !== "production" && state.length === 48) {
-      return true;
-    }
+    return Boolean(storedState) && state === storedState;
   } catch {
-    // If running in development and state is present
-    if (process.env.NODE_ENV !== "production" && state && state.length >= 16) {
-      return true;
-    }
+    return false;
   }
-
-  return false;
 }
 
 export function setSession(userId: string) {

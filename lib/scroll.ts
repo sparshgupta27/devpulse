@@ -17,7 +17,7 @@ export function smoothScrollTo(targetId: string, duration = 360, offset = 76) {
 
   let startTime: number | null = null;
 
-  function step(currentTime: number) {
+  const step = (currentTime: number) => {
     if (startTime === null) startTime = currentTime;
     const elapsed = currentTime - startTime;
     const progress = Math.min(elapsed / duration, 1);
@@ -38,7 +38,7 @@ export function smoothScrollTo(targetId: string, duration = 360, offset = 76) {
       void (highlightEl as HTMLElement).offsetWidth;
       highlightEl.classList.add("anim-target-highlight");
     }
-  }
+  };
 
   window.requestAnimationFrame(step);
 }

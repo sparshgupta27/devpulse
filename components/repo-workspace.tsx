@@ -47,6 +47,8 @@ const tabs: Array<{ key: WorkspaceTab; label: string; count?: string; icon: JSX.
 
 export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFullName: string }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("insights");
+  // Panels mount on first visit and then stay mounted, so switching back keeps their state.
+  const [visitedTabs, setVisitedTabs] = useState<Set<WorkspaceTab>>(() => new Set(["insights"]));
   const [owner, name] = repoFullName.includes("/") ? repoFullName.split("/") : [null, repoFullName];
   const activeTabIndex = tabs.findIndex((t) => t.key === activeTab);
 
@@ -113,7 +115,10 @@ export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFu
                     isActive ? "text-[#1a1608] font-bold" : "text-[var(--dp-text-2)] hover:text-[var(--dp-text)]"
                   }`}
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    setVisitedTabs((previous) => (previous.has(tab.key) ? previous : new Set(previous).add(tab.key)));
+                  }}
                   type="button"
                 >
                   {tab.icon}
@@ -126,17 +131,23 @@ export function RepoWorkspace({ repoId, repoFullName }: { repoId: string; repoFu
       </div>
 
       {/* Tab Panels with Cross-Fade */}
-      <div className={activeTab === "insights" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-insights`}>
-        <InsightTool activeRepoId={repoId} />
-      </div>
+      {visitedTabs.has("insights") ? (
+        <div className={activeTab === "insights" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-insights`}>
+          <InsightTool activeRepoId={repoId} />
+        </div>
+      ) : null}
 
-      <div className={activeTab === "chat" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-chat`}>
-        <CodeSearch activeRepoId={repoId} />
-      </div>
+      {visitedTabs.has("chat") ? (
+        <div className={activeTab === "chat" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-chat`}>
+          <CodeSearch activeRepoId={repoId} />
+        </div>
+      ) : null}
 
-      <div className={activeTab === "graph" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-graph`}>
-        <CodebaseGraph activeRepoId={repoId} />
-      </div>
+      {visitedTabs.has("graph") ? (
+        <div className={activeTab === "graph" ? "anim-fade-in" : "hidden"} key={`panel-${repoId}-graph`}>
+          <CodebaseGraph activeRepoId={repoId} />
+        </div>
+      ) : null}
 
       <footer className="mt-8 border-t border-[var(--dp-border)] pt-6 pb-4 text-center">
         <p className="text-xs text-[var(--dp-text-3)] font-mono">
