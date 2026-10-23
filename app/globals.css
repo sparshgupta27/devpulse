@@ -515,6 +515,100 @@ button {
   box-shadow: var(--dp-card-shadow);
 }
 
+.qa-markdown {
+  white-space: normal;
+  color: var(--dp-text);
+  overflow-wrap: anywhere;
+}
+
+.qa-markdown > * + * {
+  margin-top: 0.7em;
+}
+
+.qa-markdown h1,
+.qa-markdown h2,
+.qa-markdown h3,
+.qa-markdown h4 {
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.1em;
+}
+
+.qa-markdown h1 { font-size: 1.1rem; }
+.qa-markdown h2 { font-size: 1.02rem; }
+.qa-markdown h3,
+.qa-markdown h4 { font-size: 0.94rem; }
+
+.qa-markdown ul,
+.qa-markdown ol {
+  padding-left: 1.4em;
+}
+
+.qa-markdown ul { list-style: disc; }
+.qa-markdown ol { list-style: decimal; }
+.qa-markdown li + li { margin-top: 0.25em; }
+
+.qa-markdown a {
+  color: var(--dp-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qa-markdown code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.8em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--dp-surface);
+  border: 1px solid var(--dp-border-subtle);
+}
+
+.qa-markdown pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--dp-surface);
+  border: 1px solid var(--dp-border);
+  line-height: 1.5;
+}
+
+.qa-markdown pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.78rem;
+}
+
+.qa-markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.qa-markdown th,
+.qa-markdown td {
+  padding: 6px 10px;
+  border: 1px solid var(--dp-border);
+  text-align: left;
+}
+
+.qa-markdown th {
+  background: var(--dp-surface);
+  font-weight: 700;
+}
+
+.qa-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--dp-border);
+}
+
+.qa-markdown blockquote {
+  padding-left: 0.9em;
+  border-left: 3px solid var(--dp-border);
+  color: var(--dp-text-2);
+}
+
 /* ── Repo Switcher & Dropdown / Modals ── */
 
 .repo-switcher {

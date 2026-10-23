@@ -13,6 +13,7 @@ const runSummarySelect = {
   filesDone: true,
   chunksTotal: true,
   chunksDone: true,
+  embeddingModel: true,
   error: true,
   startedAt: true,
   finishedAt: true
@@ -27,7 +28,7 @@ async function failStaleRuns(repoId: string, db: Prisma.TransactionClient = pris
     where: { repoId, status: "running", heartbeatAt: { lt: new Date(Date.now() - STALE_AFTER_MS) } },
     data: {
       status: "failed",
-      error: "Indexing stopped responding (the server restarted or the job was killed). Retry to start a fresh run.",
+      error: "Indexing stopped responding (the server restarted or the job was killed). Retry to resume.",
       finishedAt: new Date()
     }
   });
@@ -38,6 +39,9 @@ async function failStaleRuns(repoId: string, db: Prisma.TransactionClient = pris
 }
 
 export async function startIndexRun(repoId: string) {
+  const { getEmbeddingProvider } = await import("@/lib/embeddings");
+  const model = getEmbeddingProvider().model;
+
   return prisma.$transaction(async (tx) => {
     // Serialises concurrent starts (double click, click + webhook) so only one run per repo can exist.
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${repoId}))`;
@@ -46,7 +50,36 @@ export async function startIndexRun(repoId: string) {
     const active = await tx.indexRun.findFirst({ where: { repoId, status: "running" }, select: runSummarySelect });
     if (active) return { run: active, started: false };
 
-    const run = await tx.indexRun.create({ data: { repoId }, select: runSummarySelect });
+    const repo = await tx.repo.findUniqueOrThrow({ where: { id: repoId }, select: { activeIndexRunId: true } });
+    const latest = await tx.indexRun.findFirst({ where: { repoId }, orderBy: { startedAt: "desc" }, select: runSummarySelect });
+
+    // A run that failed after staging its chunks (e.g. on an embedding quota) resumes instead of starting over.
+    const resumable =
+      latest &&
+      latest.status === "failed" &&
+      latest.id !== repo.activeIndexRunId &&
+      latest.embeddingModel === model &&
+      (latest.stage === "embedding" || latest.stage === "saving") &&
+      (await tx.codeChunk.count({ where: { runId: latest.id } })) > 0;
+
+    const run = resumable
+      ? await tx.indexRun.update({
+          where: { id: latest.id },
+          data: { status: "running", error: null, finishedAt: null, heartbeatAt: new Date() },
+          select: runSummarySelect
+        })
+      : await tx.indexRun.create({ data: { repoId, embeddingModel: model }, select: runSummarySelect });
+
+    if (!resumable) {
+      // Drop chunks staged by earlier unfinished runs; the active index (and legacy null-run chunks) stay.
+      await tx.codeChunk.deleteMany({
+        where: {
+          repoId,
+          runId: repo.activeIndexRunId ? { not: null, notIn: [repo.activeIndexRunId] } : { not: null }
+        }
+      });
+    }
+
     await tx.repo.update({ where: { id: repoId }, data: { codeIndexStatus: "in_progress" } });
     return { run, started: true };
   });
@@ -54,14 +87,25 @@ export async function startIndexRun(repoId: string) {
 
 export async function getIndexState(repoId: string) {
   await failStaleRuns(repoId);
+  const { getEmbeddingProvider } = await import("@/lib/embeddings");
 
-  const [repo, chunks, run] = await Promise.all([
-    prisma.repo.findUniqueOrThrow({ where: { id: repoId }, select: { codeIndexStatus: true } }),
-    prisma.codeChunk.count({ where: { repoId } }),
-    prisma.indexRun.findFirst({ where: { repoId }, orderBy: { startedAt: "desc" }, select: runSummarySelect })
+  const repo = await prisma.repo.findUniqueOrThrow({
+    where: { id: repoId },
+    select: { codeIndexStatus: true, activeIndexRunId: true }
+  });
+
+  const [chunks, run, activeRun] = await Promise.all([
+    prisma.codeChunk.count({ where: { repoId, runId: repo.activeIndexRunId } }),
+    prisma.indexRun.findFirst({ where: { repoId }, orderBy: { startedAt: "desc" }, select: runSummarySelect }),
+    repo.activeIndexRunId
+      ? prisma.indexRun.findUnique({ where: { id: repo.activeIndexRunId }, select: { embeddingModel: true } })
+      : null
   ]);
 
-  return { status: repo.codeIndexStatus, chunks, run };
+  const currentModel = getEmbeddingProvider().model;
+  const modelMismatch = Boolean(activeRun?.embeddingModel && activeRun.embeddingModel !== currentModel);
+
+  return { status: repo.codeIndexStatus, chunks, run, modelMismatch };
 }
 
 async function loadRepoChunks(
@@ -101,53 +145,81 @@ async function loadRepoChunks(
 
 function describeError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  if (message.includes("(429)")) {
-    return "The embedding provider's rate limit was hit. Wait a minute, then retry.";
-  }
   return message.slice(0, 500);
+}
+
+async function heartbeat(runId: string, data: Prisma.IndexRunUpdateManyMutationInput = {}) {
+  const { count } = await prisma.indexRun.updateMany({
+    where: { id: runId, status: "running" },
+    data: { ...data, heartbeatAt: new Date() }
+  });
+  if (count === 0) throw new RunSupersededError(`Index run ${runId} is no longer running`);
+}
+
+// Step 1: fetch and chunk the repo, stage the chunks, and reuse embeddings for unchanged ones.
+export async function prepareRun(runId: string) {
+  const run = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { repoId: true, embeddingModel: true } });
+  const { stageChunks, reuseActiveEmbeddings, countStagedChunks } = await import("@/lib/embeddings");
+
+  await heartbeat(runId, { stage: "fetching" });
+  const chunks = await loadRepoChunks(run.repoId, (filesDone, filesTotal) => heartbeat(runId, { filesDone, filesTotal }));
+  if (chunks.length === 0) throw new Error("No indexable source files were found in this repository.");
+
+  await stageChunks(runId, run.repoId, chunks);
+  await reuseActiveEmbeddings(runId, run.repoId, run.embeddingModel ?? "");
+  const { total, embedded } = await countStagedChunks(runId);
+  await heartbeat(runId, { stage: "embedding", chunksTotal: total, chunksDone: embedded });
+}
+
+// Step 2 (repeated): embed one batch. Returns false once nothing is left to embed.
+export async function embedRunBatch(runId: string) {
+  const { embedNextBatch, countStagedChunks } = await import("@/lib/embeddings");
+  const embeddedNow = await embedNextBatch(runId);
+  const { total, embedded } = await countStagedChunks(runId);
+  await heartbeat(runId, { chunksTotal: total, chunksDone: embedded });
+  return embeddedNow > 0;
+}
+
+// Step 3: make the new chunks the live index and mark the run complete.
+export async function completeRun(runId: string) {
+  const { repoId } = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { repoId: true } });
+  const { activateRun } = await import("@/lib/embeddings");
+
+  await heartbeat(runId, { stage: "saving" });
+  await activateRun(runId, repoId);
+  await finishRun(runId, { status: "complete" });
+}
+
+async function finishRun(runId: string, data: { status: "complete" | "failed"; error?: string }) {
+  await prisma.$transaction(async (tx) => {
+    const run = await tx.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { repoId: true } });
+    const { count } = await tx.indexRun.updateMany({
+      where: { id: runId, status: "running" },
+      data: data.status === "complete" ? { ...data, stage: "done", finishedAt: new Date() } : { ...data, finishedAt: new Date() }
+    });
+    if (count > 0) {
+      await tx.repo.update({ where: { id: run.repoId }, data: { codeIndexStatus: data.status } });
+    }
+  });
+}
+
+export async function failRun(runId: string, error: unknown) {
+  await finishRun(runId, { status: "failed", error: describeError(error) });
 }
 
 // Never throws: the outcome is recorded on the IndexRun row and mirrored to Repo.codeIndexStatus.
 export async function runIndex(runId: string) {
-  const { repoId } = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { repoId: true } });
-
-  async function progress(data: Prisma.IndexRunUpdateManyMutationInput) {
-    const { count } = await prisma.indexRun.updateMany({
-      where: { id: runId, status: "running" },
-      data: { ...data, heartbeatAt: new Date() }
-    });
-    if (count === 0) throw new RunSupersededError(`Index run ${runId} was superseded`);
-  }
-
-  async function finish(data: { status: "complete" | "failed"; error?: string }) {
-    await prisma.$transaction(async (tx) => {
-      const { count } = await tx.indexRun.updateMany({
-        where: { id: runId, status: "running" },
-        data: { ...data, stage: "done", finishedAt: new Date() }
-      });
-      if (count > 0) {
-        await tx.repo.update({ where: { id: repoId }, data: { codeIndexStatus: data.status } });
-      }
-    });
-  }
-
   try {
-    await progress({ stage: "fetching" });
-    const chunks = await loadRepoChunks(repoId, (filesDone, filesTotal) => progress({ filesDone, filesTotal }));
-    if (chunks.length === 0) throw new Error("No indexable source files were found in this repository.");
-
-    const { chunkEmbeddingText, embedDocuments, replaceCodeChunks } = await import("@/lib/embeddings");
-
-    await progress({ stage: "embedding", chunksTotal: chunks.length, chunksDone: 0 });
-    const embeddings = await embedDocuments(chunks.map(chunkEmbeddingText), (chunksDone) => progress({ chunksDone }));
-
-    await progress({ stage: "saving" });
-    await replaceCodeChunks(repoId, chunks, embeddings);
-    await finish({ status: "complete" });
+    const { stage } = await prisma.indexRun.findUniqueOrThrow({ where: { id: runId }, select: { stage: true } });
+    if (stage === "queued" || stage === "fetching") await prepareRun(runId);
+    while (await embedRunBatch(runId)) {
+      // Keep embedding until every staged chunk has a vector.
+    }
+    await completeRun(runId);
   } catch (error) {
     if (error instanceof RunSupersededError) return;
     console.error(`Index run ${runId} failed:`, error);
-    await finish({ status: "failed", error: describeError(error) }).catch((finishError) => {
+    await failRun(runId, error).catch((finishError) => {
       console.error(`Could not record failure for index run ${runId}:`, finishError);
     });
   }

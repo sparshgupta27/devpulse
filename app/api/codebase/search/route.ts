@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cachedFetch } from "@/lib/redis";
 import { prisma } from "@/lib/prisma";
-import { searchChunks } from "@/lib/embeddings";
+import { EmbeddingQuotaError, getEmbeddingProvider, searchChunks } from "@/lib/embeddings";
 import { answerWithContext } from "@/lib/llm";
 import { getSessionUserId } from "@/lib/session";
 
@@ -46,6 +46,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Connect or seed a repository first." }, { status: 404 });
   }
 
+  const repo = await prisma.repo.findUniqueOrThrow({ where: { id: repoId }, select: { activeIndexRunId: true } });
+  const activeRun = repo.activeIndexRunId
+    ? await prisma.indexRun.findUnique({ where: { id: repo.activeIndexRunId }, select: { embeddingModel: true } })
+    : null;
+  const currentModel = getEmbeddingProvider().model;
+  if (activeRun?.embeddingModel && activeRun.embeddingModel !== currentModel) {
+    return NextResponse.json(
+      { error: `This repo was indexed with ${activeRun.embeddingModel}, but the server now embeds with ${currentModel}. Re-index to keep answering.` },
+      { status: 409 }
+    );
+  }
+
   try {
     // Search isn't cached: an empty/weak result is cheap to recompute and caching
     // it would lock in a stale "nothing found" answer for an hour every time the
@@ -55,8 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ answer: "No indexed code matched that question. Index the codebase first.", sources: [] });
     }
 
-    const chunkCount = await prisma.codeChunk.count({ where: { repoId } });
-    const cacheKey = `qa:${repoId}:${chunkCount}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 200)}`;
+    const cacheKey = `qa:${repoId}:${repo.activeIndexRunId ?? "legacy"}:${query.toLowerCase().replace(/\s+/g, " ").slice(0, 200)}`;
 
     const response = await cachedFetch(cacheKey, async () => {
       const context = chunks
@@ -80,6 +91,9 @@ export async function POST(request: Request) {
     return NextResponse.json(response);
   } catch (error) {
     console.error("Codebase Q&A failed:", error);
-    return NextResponse.json({ error: "The Groq API rejected the request - check GROQ_API_KEY in .env." }, { status: 502 });
+    if (error instanceof EmbeddingQuotaError) {
+      return NextResponse.json({ error: "The embedding provider's quota is exhausted right now. Try again later." }, { status: 429 });
+    }
+    return NextResponse.json({ error: "The answer could not be generated. Check GROQ_API_KEY and the server logs." }, { status: 502 });
   }
 }

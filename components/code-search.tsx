@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MarkdownAnswer } from "@/components/markdown-answer";
 
 type CodeSearchSource = {
   filePath: string;
@@ -32,6 +33,7 @@ type IndexState = {
   status: string;
   chunks: number;
   run: IndexRun | null;
+  modelMismatch?: boolean;
 };
 
 const suggestedQuestions = [
@@ -86,6 +88,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   const isRunning = isStarting || run?.status === "running";
   const hasIndex = (indexState?.chunks ?? 0) > 0;
   const lastRunFailed = !isRunning && run?.status === "failed";
+  const canResume = lastRunFailed && (run?.stage === "embedding" || run?.stage === "saving");
 
   const fetchIndexState = useCallback(async (repoId: string) => {
     const response = await fetch(`/api/codebase/index?repoId=${repoId}`, { cache: "no-store" });
@@ -197,6 +200,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
   else if (isRunning && run?.status === "running") statusLine = [stageLabels[run.stage], runDetail(run)].filter(Boolean).join(" · ");
   else if (isRunning) statusLine = "Starting indexing...";
   else if (lastRunFailed) statusLine = hasIndex ? "Last re-index failed. Answering from the previous index." : "Indexing failed";
+  else if (indexState?.modelMismatch) statusLine = "Index was built with a different embedding model. Re-index to keep answering.";
   else if (indexState) statusLine = hasIndex ? `Indexed ${indexState.chunks} code chunks` : "Not indexed yet";
 
   const progress = run?.status === "running" ? runProgress(run) : 2;
@@ -231,6 +235,8 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
               <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
               Indexing...
             </span>
+          ) : canResume ? (
+            "Resume indexing"
           ) : lastRunFailed || indexError ? (
             "Retry indexing"
           ) : (
@@ -274,8 +280,13 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
           <div className="my-auto flex flex-col items-center justify-center gap-3 py-12 text-center max-w-md mx-auto">
             <p className="font-bold text-sm text-[var(--dp-text)]">Indexing didn&apos;t finish</p>
             <p className="text-xs text-[var(--dp-text-3)]">{indexError ?? run?.error ?? "An unknown error stopped the indexing run."}</p>
+            {canResume && run ? (
+              <p className="text-xs text-[var(--dp-text-3)]">
+                {run.chunksDone} of {run.chunksTotal} chunks are already embedded and saved.
+              </p>
+            ) : null}
             <button className="btn-primary text-xs" onClick={() => activeRepoId && startIndexing(activeRepoId)} type="button">
-              Retry indexing
+              {canResume ? "Resume indexing" : "Retry indexing"}
             </button>
           </div>
         ) : exchanges.length === 0 ? (
@@ -318,9 +329,7 @@ export function CodeSearch({ activeRepoId }: { activeRepoId: string | null }) {
             <div className="qa-entry anim-morph" key={exchange.id}>
               <p className="qa-question">{exchange.query}</p>
               <div className="qa-answer shadow-sm">
-                <div className="text-[var(--dp-text)] leading-relaxed font-sans whitespace-pre-wrap">
-                  {exchange.answer || "No grounded answer found for this question."}
-                </div>
+                <MarkdownAnswer content={exchange.answer || "No grounded answer found for this question."} />
                 {exchange.sources.length > 0 ? (
                   <div className="mt-4 flex flex-col gap-2 border-t border-[var(--dp-border)] pt-3 font-mono">
                     <span className="text-[10px] uppercase font-bold text-[var(--dp-text-3)]">Sources</span>

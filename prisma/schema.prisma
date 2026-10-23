@@ -30,6 +30,7 @@ model Repo {
   webhookId     Int?
   backfillStatus String  @default("pending")
   codeIndexStatus String  @default("pending")
+  activeIndexRunId String?
   connectedAt   DateTime @default(now())
   members       RepoMember[]
   events        GitHubEvent[]
@@ -48,6 +49,7 @@ model IndexRun {
   filesDone   Int       @default(0)
   chunksTotal Int       @default(0)
   chunksDone  Int       @default(0)
+  embeddingModel String?
   error       String?
   startedAt   DateTime  @default(now())
   heartbeatAt DateTime  @default(now())
@@ -124,9 +126,13 @@ model CodeChunk {
   startLine   Int
   endLine     Int
   language    String
+  runId       String?
+  contentHash String?
   embedding   Unsupported("vector(1536)")?
   createdAt   DateTime @default(now())
   repo        Repo     @relation(fields: [repoId], references: [id], onDelete: Cascade)
 
   @@index([repoId])
+  @@index([repoId, runId])
+  @@index([runId])
 }
